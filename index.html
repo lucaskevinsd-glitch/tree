@@ -273,12 +273,17 @@
     <button class="q-btn active" id="btnAutoSpin">🔄 自动旋转</button>
     <button class="q-btn active" id="btnMusic">🎵 音乐盒</button>
     <button class="q-btn" id="btnReplay">✨ 重播开场</button>
-    <button class="q-btn" id="btnSave">📸 保存</button>
+    <button class="q-btn" id="btnSave">📸 保存图片</button>
+    <button class="q-btn" id="btnShare">🔗 生成专属链接</button>
+    <button class="q-btn" id="btnHtml">📄 下载独立HTML</button>
   </div>
 </div>
 
+<script id="giftConfig">window.__TREE_EMBED_CONFIG__=null;</script>
 <script>
 (() => {
+  // Keep the pristine source markup; exporting the live DOM would duplicate generated controls.
+  const ORIGINAL_DOCUMENT_HTML = document.documentElement.outerHTML;
   const canvas = document.getElementById('scene');
   const ctx = canvas.getContext('2d', { alpha: false });
   const stage = document.getElementById('stage');
@@ -1278,27 +1283,8 @@ function drawTreeDetails(time) {
     document.getElementById('blessingDisplay').textContent = e.target.value;
   });
 
-  // Support URL query params for easy personalized sharing (?name=xxx&msg=xxx&theme=emerald)
+  // Legacy query parameters remain supported for older shared links.
   const params = new URLSearchParams(window.location.search);
-  const qName = params.get('name');
-  const qMsg = params.get('msg');
-  const qTheme = params.get('theme');
-  if (qName) {
-    document.getElementById('nameInput').value = qName;
-    document.getElementById('nameDisplay').textContent = qName;
-  }
-  if (qMsg) {
-    document.getElementById('blessingInput').value = qMsg;
-    document.getElementById('blessingDisplay').textContent = qMsg;
-  }
-  if (qTheme) {
-    const idx = THEMES.findIndex(t => t.id === qTheme);
-    if (idx >= 0) {
-      currentTheme = THEMES[idx];
-      swatchEl.querySelectorAll('.swatch').forEach((el, i) => el.classList.toggle('active', i === idx));
-      buildScene();
-    }
-  }
 
   const avatarDisplay = document.getElementById('avatarDisplay');
   const avatarRow = document.getElementById('avatarRow');
@@ -1351,6 +1337,166 @@ function drawTreeDetails(time) {
     link.href = canvas.toDataURL('image/png');
     link.click();
   });
+
+  // --- Portable gift configuration: URL fragment + standalone HTML ---
+  const byId = id => document.getElementById(id);
+  const setActive = (selector, index) => {
+    document.querySelectorAll(selector).forEach((el, i) => el.classList.toggle('active', i === index));
+  };
+  const safeIndex = (list, id, fallback) => {
+    const i = list.findIndex(x => x.id === id);
+    return i >= 0 ? i : fallback;
+  };
+  function applyGiftConfig(c) {
+    if (!c || typeof c !== 'object') return;
+    if (typeof c.name === 'string') {
+      byId('nameInput').value = c.name.slice(0, 20);
+      byId('nameDisplay').textContent = c.name.slice(0, 20) || '圣诞快乐';
+    }
+    if (typeof c.message === 'string') {
+      byId('blessingInput').value = c.message.slice(0, 42);
+      byId('blessingDisplay').textContent = c.message.slice(0, 42);
+    }
+    const ti = safeIndex(THEMES, c.theme, 0);
+    currentTheme = THEMES[ti]; setActive('#themeSwatches .swatch', ti);
+    const bi = safeIndex(BACKGROUNDS, c.background, 0);
+    currentBg = BACKGROUNDS[bi]; setActive('#bgPills .pill', bi);
+    const qi = safeIndex(QUALITIES, c.quality, 1);
+    currentQuality = QUALITIES[qi]; setActive('#qualityPills .pill', qi);
+    if (Number.isInteger(c.lightMode) && c.lightMode >= 0 && c.lightMode <= 2) {
+      lightMode = c.lightMode; byId('btnLights').textContent = LIGHT_LABELS[lightMode];
+    }
+    [['santa','btnSanta',v=>santaLoop=v],['fireworks','btnFirework',v=>autoFireworks=v],
+     ['autoSpin','btnAutoSpin',v=>autoSpin=v],['music','btnMusic',v=>musicPlaying=v]].forEach(([key,id,setter]) => {
+      if (typeof c[key] === 'boolean') {
+        setter(c[key]); byId(id).classList.toggle('active', c[key]);
+      }
+    });
+    if (typeof c.avatar === 'string' && c.avatar.length < 600000) {
+      if (c.avatar.startsWith('data:image/')) {
+        byId('avatarDisplay').replaceChildren();
+        const img = document.createElement('img'); img.alt = 'avatar'; img.src = c.avatar;
+        byId('avatarDisplay').appendChild(img);
+        byId('avatarRow').querySelectorAll('.emoji-opt').forEach(el => el.classList.remove('active'));
+      } else if (c.avatar.startsWith('emoji:')) {
+        const emoji = c.avatar.slice(6);
+        byId('avatarDisplay').textContent = emoji;
+        byId('avatarRow').querySelectorAll('.emoji-opt').forEach(el => {
+          el.classList.toggle('active', el.dataset.emoji === emoji);
+        });
+      }
+    }
+    buildScene();
+    if (typeof c.music === 'boolean') {
+      if (c.music) { if (audioCtx && audioCtx.state === 'running') stepMusic(); }
+      else clearTimeout(musicTimer);
+    }
+  }
+  function currentGiftConfig() {
+    const avatarImg = byId('avatarDisplay').querySelector('img');
+    const avatar = avatarImg ? avatarImg.src : 'emoji:' + (byId('avatarDisplay').textContent || '🎄');
+    return {
+      version: 1,
+      name: byId('nameInput').value.slice(0,20),
+      message: byId('blessingInput').value.slice(0,42),
+      avatar,
+      theme: currentTheme.id,
+      background: currentBg.id,
+      quality: currentQuality.id,
+      lightMode, santa: santaLoop, fireworks: autoFireworks,
+      autoSpin, music: musicPlaying
+    };
+  }
+  function encodeUtf8Base64(value) {
+    const bytes = new TextEncoder().encode(value);
+    let binary = '';
+    for (let i=0; i<bytes.length; i+=0x8000) binary += String.fromCharCode(...bytes.subarray(i, i+0x8000));
+    return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+  }
+  function decodeUtf8Base64(value) {
+    const normalized = value.replace(/-/g,'+').replace(/_/g,'/');
+    const binary = atob(normalized + '='.repeat((4-normalized.length%4)%4));
+    const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
+  async function compactAvatar(config) {
+    if (!config.avatar.startsWith('data:image/')) return config;
+    const img = new Image();
+    img.src = config.avatar;
+    await new Promise((resolve, reject) => { img.onload=resolve; img.onerror=reject; });
+    const max = 192, scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth*scale));
+    c.height = Math.max(1, Math.round(img.naturalHeight*scale));
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    config.avatar = c.toDataURL('image/jpeg',0.72);
+    return config;
+  }
+  async function createShareLink() {
+    if (location.protocol === 'file:') {
+      alert('当前打开的是独立HTML文件，无法生成网页分享链接。请直接把这个HTML文件发送给对方。');
+      return;
+    }
+    const config = await compactAvatar(currentGiftConfig());
+    const encoded = encodeUtf8Base64(JSON.stringify(config));
+    const url = location.origin + location.pathname + '#gift=' + encoded;
+    if (url.length > 18000) {
+      alert('专属链接仍然过长。请改用“下载独立HTML”，或换一张更小的头像。');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      alert('专属链接已复制。发送给对方后，对方打开即可看到这份定制圣诞树。');
+    } catch (_) {
+      window.prompt('复制下面的专属链接发送给对方：', url);
+    }
+  }
+  async function downloadStandaloneHtml() {
+    const config = await compactAvatar(currentGiftConfig());
+    const encodedConfig = encodeUtf8Base64(JSON.stringify(config));
+    const configScript = "<script id=\"giftConfig\">window.__TREE_EMBED_CONFIG__=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('" + encodedConfig + "'),c=>c.charCodeAt(0))));<\/script>";
+    const marker = /<script id="giftConfig">[\s\S]*?<\/script>/;
+    if (!marker.test(ORIGINAL_DOCUMENT_HTML)) {
+      alert('当前页面无法生成独立文件，请刷新页面后重试。');
+      return;
+    }
+    const standalone = ORIGINAL_DOCUMENT_HTML.replace(marker, configScript);
+    const blob = new Blob([standalone], {type:'text/html;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href=url; a.download='我的专属圣诞树.html'; a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+  byId('btnShare').addEventListener('click', () => {
+    createShareLink().catch(err => {
+      console.error('Share link generation failed:', err);
+      alert('生成专属链接失败。请尝试换一张图片头像，或使用独立HTML文件。');
+    });
+  });
+  byId('btnHtml').addEventListener('click', () => {
+    downloadStandaloneHtml().catch(err => {
+      console.error('Standalone HTML export failed:', err);
+      alert('独立HTML生成失败，请刷新页面后重试。');
+    });
+  });
+
+  // Restore in priority order: embedded HTML > share fragment > legacy query parameters.
+  try {
+    let incoming = window.__TREE_EMBED_CONFIG__ || null;
+    const match = location.hash.match(/(?:^#|&)gift=([^&]+)/);
+    if (!incoming && match) incoming = JSON.parse(decodeUtf8Base64(match[1]));
+    if (incoming) applyGiftConfig(incoming);
+    else {
+      const legacy = {};
+      if (params.has('name')) legacy.name = params.get('name');
+      if (params.has('msg')) legacy.message = params.get('msg');
+      if (params.has('theme')) legacy.theme = params.get('theme');
+      if (Object.keys(legacy).length) applyGiftConfig(legacy);
+    }
+  } catch (err) {
+    console.warn('Gift configuration could not be restored:', err);
+    alert('分享配置读取失败，已显示默认圣诞树。');
+  }
 })();
 </script>
 </body>
