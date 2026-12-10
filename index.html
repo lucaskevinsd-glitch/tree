@@ -1458,7 +1458,7 @@ function drawTreeDetails(time) {
   async function downloadStandaloneHtml() {
     const config = await compactAvatar(currentGiftConfig());
     const encodedConfig = encodeUtf8Base64(JSON.stringify(config));
-    const configScript = "<script id=\"giftConfig\">window.__TREE_EMBED_CONFIG__=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('" + encodedConfig + "'),c=>c.charCodeAt(0))));<\/script>";
+    const configScript = "<script id=\"giftConfig\">(()=>{const b='" + encodedConfig + "'.replace(/-/g,'+').replace(/_/g,'/');const raw=atob(b+'='.repeat((4-b.length%4)%4));const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));window.__TREE_EMBED_CONFIG__=JSON.parse(new TextDecoder().decode(bytes));})();<\\/script>";
     const marker = /<script id="giftConfig">[\s\S]*?<\/script>/;
     if (!marker.test(ORIGINAL_DOCUMENT_HTML)) {
       alert('当前页面无法生成独立文件，请刷新页面后重试。');
