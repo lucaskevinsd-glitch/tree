@@ -274,8 +274,10 @@
     <button class="q-btn active" id="btnMusic">🎵 音乐盒</button>
     <button class="q-btn" id="btnReplay">✨ 重播开场</button>
     <button class="q-btn" id="btnSave">📸 保存图片</button>
-    <button class="q-btn" id="btnShare">🔗 生成专属链接</button>
-    <button class="q-btn" id="btnHtml">📄 下载独立HTML</button>
+    <div id="creatorTools" style="display:contents">
+      <button class="q-btn" id="btnShare">🔗 生成专属链接</button>
+      <button class="q-btn" id="btnHtml">📄 下载独立HTML</button>
+    </div>
   </div>
 </div>
 
@@ -1349,6 +1351,8 @@ function drawTreeDetails(time) {
   };
   function applyGiftConfig(c) {
     if (!c || typeof c !== 'object') return;
+    // Shared and exported gifts are recipient views; creator-only tools stay hidden.
+    document.body.classList.add('gift-recipient');
     if (typeof c.name === 'string') {
       byId('nameInput').value = c.name.slice(0, 20);
       byId('nameDisplay').textContent = c.name.slice(0, 20) || '圣诞快乐';
@@ -1460,7 +1464,9 @@ function drawTreeDetails(time) {
       alert('当前页面无法生成独立文件，请刷新页面后重试。');
       return;
     }
-    const standalone = ORIGINAL_DOCUMENT_HTML.replace(marker, configScript);
+    const standalone = ORIGINAL_DOCUMENT_HTML
+      .replace(marker, configScript)
+      .replace('</head>', '<style>#creatorTools{display:none!important}</style></head>');
     const blob = new Blob([standalone], {type:'text/html;charset=utf-8'});
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
