@@ -1441,36 +1441,59 @@ function drawTreeDetails(time) {
     const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
     return new TextDecoder().decode(bytes);
   }
-  async function compactAvatar(config) {
+  async function compactAvatar(config, max = 192, quality = 0.72) {
     if (!config.avatar.startsWith('data:image/')) return config;
     const img = new Image();
     img.src = config.avatar;
     await new Promise((resolve, reject) => { img.onload=resolve; img.onerror=reject; });
-    const max = 192, scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(img.naturalWidth*scale));
     c.height = Math.max(1, Math.round(img.naturalHeight*scale));
     c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    config.avatar = c.toDataURL('image/jpeg',0.72);
+    config.avatar = c.toDataURL('image/jpeg',quality);
     return config;
+  }
+  async function makeShortUrl(longUrl) {
+    if (longUrl.length > 5000) throw new Error('链接超过 is.gd 的 5000 字符限制');
+    const endpoint = 'https://is.gd/create.php?format=json&url=' + encodeURIComponent(longUrl);
+    let response;
+    try { response = await fetch(endpoint); }
+    catch (_) { response = await fetch('https://proxy.cors.dev/' + endpoint); }
+    if (!response.ok) throw new Error('短链接服务返回 HTTP ' + response.status);
+    const data = await response.json();
+    if (data.errorcode || !data.shorturl) throw new Error(data.errormessage || '短链接服务暂时不可用');
+    return data.shorturl;
   }
   async function createShareLink() {
     if (location.protocol === 'file:') {
       alert('当前打开的是独立HTML文件，无法生成网页分享链接。请直接把这个HTML文件发送给对方。');
       return;
     }
-    const config = await compactAvatar(currentGiftConfig());
+    const config = await compactAvatar(currentGiftConfig(), 128, 0.58);
     const encoded = encodeUtf8Base64(JSON.stringify(config));
     const url = location.origin + location.pathname + '#gift=' + encoded;
     if (url.length > 18000) {
       alert('专属链接仍然过长。请改用“下载独立HTML”，或换一张更小的头像。');
       return;
     }
+    const consent = confirm('为了生成短链接，需要把这份定制内容（包括头像图片、名字和祝福语）提交给第三方 is.gd 保存。短链接通常无法删除。只有在你同意后才继续。\n\n继续生成短链接吗？');
+    if (!consent) {
+      try { await navigator.clipboard.writeText(url); alert('已复制原始专属链接。'); }
+      catch (_) { window.prompt('复制原始专属链接：', url); }
+      return;
+    }
+    let shareUrl;
+    try { shareUrl = await makeShortUrl(url); }
+    catch (err) {
+      alert('短链接生成失败：' + err.message + '\n将改为复制原始长链接。');
+      shareUrl = url;
+    }
     try {
-      await navigator.clipboard.writeText(url);
-      alert('专属链接已复制。发送给对方后，对方打开即可看到这份定制圣诞树。');
+      await navigator.clipboard.writeText(shareUrl);
+      alert('专属分享链接已复制：' + shareUrl);
     } catch (_) {
-      window.prompt('复制下面的专属链接发送给对方：', url);
+      window.prompt('复制专属分享链接：', shareUrl);
     }
   }
   async function downloadStandaloneHtml() {
