@@ -1240,22 +1240,42 @@ function drawTreeDetails(time) {
       if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       if (audioCtx.state !== 'running') return;
       const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator(), osc2 = audioCtx.createOscillator(), gain = audioCtx.createGain();
-      osc.type = 'sine'; osc2.type = 'triangle';
+      const osc = audioCtx.createOscillator(), osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain(), gain2 = audioCtx.createGain();
+      osc.type = 'sine'; osc2.type = 'sine';
       osc.frequency.setValueAtTime(freq, now); osc2.frequency.setValueAtTime(freq * 2, now);
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.10, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.07, now + 0.03);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.9);
-      osc.connect(gain); osc2.connect(gain); gain.connect(audioCtx.destination);
+      gain2.gain.setValueAtTime(0.018, now);
+      gain2.gain.exponentialRampToValueAtTime(0.0004, now + 0.5);
+      osc.connect(gain); osc2.connect(gain2); gain.connect(audioCtx.destination); gain2.connect(audioCtx.destination);
       osc.start(now); osc2.start(now); osc.stop(now + 0.92); osc2.stop(now + 0.92);
     } catch (_) {}
   }
+  // Single timer chain only: starting twice used to stack overlapping
+  // melodies (noise), and toggling off cleared just the newest timer,
+  // so music kept playing after switching it off.
   function stepMusic() {
-    if (!musicPlaying) return;
-    const [freq, dur] = MELODY[noteIdx % MELODY.length];
-    playBell(freq); noteIdx++;
-    musicTimer = setTimeout(stepMusic, dur * 1000);
+    if (!musicPlaying || musicTimer !== null) return;
+    const tick = () => {
+      musicTimer = null;
+      if (!musicPlaying) return;
+      const [freq, dur] = MELODY[noteIdx % MELODY.length];
+      playBell(freq); noteIdx++;
+      musicTimer = setTimeout(tick, dur * 1000);
+    };
+    tick();
   }
+  function stopMusic() {
+    if (musicTimer !== null) { clearTimeout(musicTimer); musicTimer = null; }
+    if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopMusic();
+    else if (musicPlaying) { unlockAudio(); stepMusic(); }
+  });
+  window.addEventListener('pagehide', stopMusic);
   function unlockAudio() {
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1352,7 +1372,7 @@ function drawTreeDetails(time) {
   const btnMusic = document.getElementById('btnMusic');
   btnMusic.addEventListener('click', () => {
     unlockAudio(); musicPlaying = !musicPlaying; btnMusic.classList.toggle('active', musicPlaying);
-    if (musicPlaying) stepMusic(); else clearTimeout(musicTimer);
+    if (musicPlaying) stepMusic(); else stopMusic();
   });
 
   document.getElementById('btnReplay').addEventListener('click', resetIntro);
@@ -1417,7 +1437,7 @@ function drawTreeDetails(time) {
     buildScene();
     if (typeof c.music === 'boolean') {
       if (c.music) { if (audioCtx && audioCtx.state === 'running') stepMusic(); }
-      else clearTimeout(musicTimer);
+      else stopMusic();
     }
   }
   function currentGiftConfig() {
