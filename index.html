@@ -298,7 +298,8 @@ body.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!importan
   // Keep the pristine source markup; exporting the live DOM would duplicate generated controls.
   const ORIGINAL_DOCUMENT_HTML = document.documentElement.outerHTML;
   const canvas = document.getElementById('scene');
-  const ctx = canvas.getContext('2d', { alpha: false });
+  let ctx = canvas.getContext('2d', { alpha: false });
+  const mainCtx = ctx;
   const stage = document.getElementById('stage');
   const codeOverlay = document.getElementById('codeOverlay');
   const heroGreeting = document.getElementById('heroGreeting');
@@ -567,6 +568,7 @@ function drawTreeDetails(time) {
 
   // --- State: ALL 5 features auto-ON on load! ---
   let W = 0, H = 0, DPR = 1;
+  let bgCache = null, bgFrame = 0;
   let camAngleY = 0.25, camAngleX = 0.10, camZoom = 1.0, targetZoom = 1.0;
   let velY = 0, velX = 0;
   let autoSpin = true, lightMode = 0, santaLoop = true, autoFireworks = true, time = 0;
@@ -580,9 +582,10 @@ function drawTreeDetails(time) {
   function resize() {
     const rect = stage.getBoundingClientRect();
     W = rect.width; H = rect.height;
-    DPR = Math.min(window.devicePixelRatio || 1, LITE ? 1 : 2);
+    DPR = Math.min(window.devicePixelRatio || 1, LITE ? 0.75 : 2);
     canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    bgCache = null;
   }
   window.addEventListener('resize', resize);
   resize();
@@ -631,7 +634,7 @@ function drawTreeDetails(time) {
           const rev = Math.max(0.03, Math.min(0.68, 0.04 + (1 - u) * 0.62 + rand(-0.02, 0.02)));
           pineFoliage.push({
             type: 'sprig', x: bx, y: by, z: bz,
-            size: (20 + (1 - f * 0.25) * 14 + u * 9) * rand(0.86, 1.16),
+            size: (20 + (1 - f * 0.25) * 14 + u * 9) * rand(0.86, 1.16) * (LITE ? 1.45 : 1),
             baseColor: currentTheme.needles[shadeIdx],
             tipColor: currentTheme.needles[tipIdx],
             frost: f > 0.55,
@@ -641,7 +644,7 @@ function drawTreeDetails(time) {
       }
     }
 
-    const N = Math.min(currentQuality.dustCount, LITE ? 550 : currentQuality.dustCount);
+    const N = Math.min(currentQuality.dustCount, LITE ? 700 : currentQuality.dustCount);
     for (let i = 0; i < N; i++) {
       const u = Math.pow(Math.random(), 0.62);
       const y = TREE_TOP + u * TREE_H;
@@ -969,7 +972,23 @@ function drawTreeDetails(time) {
     const cosY = Math.cos(camAngleY), sinY = Math.sin(camAngleY);
     const cosX = Math.cos(camAngleX), sinX = Math.sin(camAngleX);
 
-    drawBackground(cx, cy, baseScale, cosX, sinX, fov);
+    if (LITE) {
+      // Background (aurora gradients etc.) is the priciest layer in WeChat's
+      // webview: render it to an offscreen canvas and refresh every 4th frame.
+      bgFrame++;
+      if (!bgCache || bgFrame % 6 === 0) {
+        if (!bgCache) { bgCache = document.createElement('canvas'); bgCache.width = canvas.width; bgCache.height = canvas.height; }
+        ctx = bgCache.getContext('2d', { alpha: false });
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        drawBackground(cx, cy, baseScale, cosX, sinX, fov);
+        ctx = mainCtx;
+      }
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(bgCache, 0, 0);
+      ctx.restore();
+    } else {
+      drawBackground(cx, cy, baseScale, cosX, sinX, fov);
+    }
 
     // 1. Wavy Glowing Halo Ring on Frozen Lake Floor (appears in Act 2)
     if (introClock > 0.38) {
