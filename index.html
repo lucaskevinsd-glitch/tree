@@ -1854,6 +1854,7 @@ function drawTreeDetails(time) {
   }
 
   let isDragging = false;
+  let lastInteractTime = -10;
 
   function animate() {
     time += 0.016;
@@ -1904,9 +1905,18 @@ function drawTreeDetails(time) {
       spawnFirework(); nextAutoFwTime = time + rand(1.7, 3.0);
     }
 
-    if (autoSpin && !isDragging) camAngleY += galaxyMode ? 0.0036 : 0.0046;
-    camAngleY += velY; camAngleX = Math.max(-0.22, Math.min(0.45, camAngleX + velX));
-    velY *= 0.92; velX *= 0.88; camZoom += (targetZoom - camZoom) * 0.1;
+    if (!isDragging) {
+      if (autoSpin && time - lastInteractTime > 1.6) {
+        camAngleY += galaxyMode ? 0.0032 : 0.0040;
+      }
+      camAngleY += velY;
+      camAngleX = Math.max(-0.18, Math.min(0.38, camAngleX + velX));
+      velY *= 0.90;
+      velX *= 0.85;
+      if (Math.abs(velY) < 0.0001) velY = 0;
+      if (Math.abs(velX) < 0.0001) velX = 0;
+    }
+    camZoom += (targetZoom - camZoom) * 0.12;
 
     const isPortrait = H > W * 1.15;
     const fitScale = isPortrait ? Math.min(W / 355, H / 640) : (Math.min(W, H) / 520);
@@ -2220,65 +2230,133 @@ function drawTreeDetails(time) {
   }
   requestAnimationFrame(animate);
 
-  // --- Pointer & Touch Interaction ---
+  // --- Silky Multi-Touch Safe Pointer & Gesture Interaction ---
+  const activePointers = new Map();
   let lastX = 0, lastY = 0, downX = 0, downY = 0, pinchDist = 0;
+  let lastTapTime = 0, dragMoved = false;
+
+  function getPinchDistance() {
+    const pts = Array.from(activePointers.values());
+    if (pts.length < 2) return 0;
+    return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+  }
+
   stage.addEventListener('pointerdown', (e) => {
     unlockAudio();
     if (e.target !== canvas) return;
-    isDragging = true; lastX = downX = e.clientX; lastY = downY = e.clientY;
-    stage.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { stage.setPointerCapture(e.pointerId); } catch (_) {}
     const hint = document.getElementById('hint'); if (hint) hint.style.opacity = '0';
+
+    if (activePointers.size === 1) {
+      isDragging = true;
+      dragMoved = false;
+      lastX = downX = e.clientX;
+      lastY = downY = e.clientY;
+      velY = 0; velX = 0;
+      pinchDist = 0;
+    } else if (activePointers.size === 2) {
+      // Switch cleanly to pinch-to-zoom (never spin while pinching!)
+      isDragging = false;
+      dragMoved = true;
+      velY = 0; velX = 0;
+      pinchDist = getPinchDistance();
+    }
   });
+
   stage.addEventListener('pointermove', (e) => {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (activePointers.size >= 2) {
+      const d = getPinchDistance();
+      if (pinchDist > 10 && d > 10) {
+        const ratio = Math.max(0.92, Math.min(1.08, d / pinchDist));
+        targetZoom = Math.max(0.70, Math.min(1.75, targetZoom * ratio));
+      }
+      pinchDist = d;
+      lastInteractTime = time;
+      return;
+    }
+
     if (!isDragging) return;
-    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    const dx = Math.max(-42, Math.min(42, e.clientX - lastX));
+    const dy = Math.max(-42, Math.min(42, e.clientY - lastY));
     lastX = e.clientX; lastY = e.clientY;
-    camAngleY += dx * 0.008; camAngleX = Math.max(-0.22, Math.min(0.45, camAngleX + dy * 0.004));
-    velY = dx * 0.003; velX = dy * 0.0015;
+    if (Math.hypot(e.clientX - downX, e.clientY - downY) > 10) dragMoved = true;
+
+    const sens = e.pointerType === 'touch' ? 0.0046 : 0.0055;
+    camAngleY += dx * sens;
+    camAngleX = Math.max(-0.18, Math.min(0.38, camAngleX + dy * (sens * 0.55)));
+    // Smooth, strictly-clamped inertia so flicks glide gracefully like a snowglobe (never spin wildly!)
+    velY = Math.max(-0.042, Math.min(0.042, velY * 0.62 + (dx * 0.0014) * 0.38));
+    velX = Math.max(-0.015, Math.min(0.015, velX * 0.62 + (dy * 0.0006) * 0.38));
+    lastInteractTime = time;
   });
-  stage.addEventListener('pointerup', (e) => {
-    if (!isDragging) return;
+
+  function handlePointerRelease(e, isCancel) {
+    if (!activePointers.has(e.pointerId)) return;
+    activePointers.delete(e.pointerId);
+
+    if (activePointers.size === 1) {
+      // One finger remains after pinch: resume smooth drag from current finger position without jump
+      const rem = Array.from(activePointers.values())[0];
+      lastX = rem.x; lastY = rem.y;
+      isDragging = true;
+      pinchDist = 0;
+      velY = 0; velX = 0;
+      return;
+    }
+
+    const wasTap = !isCancel && isDragging && !dragMoved && Math.hypot(e.clientX - downX, e.clientY - downY) < 14;
     isDragging = false;
-    if (Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
+    pinchDist = 0;
+    lastInteractTime = time;
+
+    if (wasTap) {
+      velY = 0; velX = 0;
       const rect = canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-      // 1. Check floating Polaroid memory cards first (front-most)
+      // 1. Check floating Polaroid memory cards first (generous mobile hit area!)
       for (let i = projectedCards.length - 1; i >= 0; i--) {
         const c = projectedCards[i];
-        if (Math.abs(mx - c.sx) <= c.w * 0.58 && Math.abs(my - c.sy) <= c.h * 0.58) {
+        if (Math.abs(mx - c.sx) <= Math.max(26, c.w * 0.72) && Math.abs(my - c.sy) <= Math.max(26, c.h * 0.72)) {
           stopVideoChoreography();
           openMemoryModal(c.idx);
           playBell(783.99);
           return;
         }
       }
-      // 2. Check base gift boxes
+      // 2. Check gift boxes
       let hitGift = null;
       for (let i = projectedGifts.length - 1; i >= 0; i--) {
         const g = projectedGifts[i];
-        if (Math.abs(mx - g.sx) <= g.w * 0.65 && Math.abs(my - g.sy) <= g.h * 0.65) { hitGift = g; break; }
+        if (Math.abs(mx - g.sx) <= Math.max(22, g.w * 0.78) && Math.abs(my - g.sy) <= Math.max(22, g.h * 0.78)) { hitGift = g; break; }
       }
       if (hitGift) {
         hitGift.it.bounce = 22; spawnFirework(hitGift.sx, hitGift.sy - 16);
         floatingToasts.push({ x: hitGift.sx, y: hitGift.sy - 26, text: pick(GIFT_SURPRISES), life: 1.1 });
         playBell(880);
-      } else spawnFirework(mx, my);
+        return;
+      }
+      // 3. Double-tap empty sky toggles Galaxy Star-Ring Mode; single-tap launches firework!
+      const nowMs = performance.now();
+      if (nowMs - lastTapTime < 300) {
+        lastTapTime = 0;
+        stopVideoChoreography();
+        setGalaxyMode(!galaxyMode);
+      } else {
+        lastTapTime = nowMs;
+        spawnFirework(mx, my);
+      }
     }
-  });
+  }
+
+  stage.addEventListener('pointerup', (e) => handlePointerRelease(e, false));
+  stage.addEventListener('pointercancel', (e) => handlePointerRelease(e, true));
   stage.addEventListener('wheel', (e) => {
-    e.preventDefault(); targetZoom = Math.max(0.65, Math.min(1.85, targetZoom - e.deltaY * 0.001));
+    e.preventDefault(); targetZoom = Math.max(0.70, Math.min(1.75, targetZoom - e.deltaY * 0.001));
   }, { passive: false });
-  stage.addEventListener('touchstart', (e) => {
-    unlockAudio();
-    if (e.touches.length === 2) pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-  }, { passive: true });
-  stage.addEventListener('touchmove', (e) => {
-    if (e.touches.length === 2) {
-      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
-      if (pinchDist > 0) targetZoom = Math.max(0.65, Math.min(1.85, targetZoom * (d / pinchDist)));
-      pinchDist = d;
-    }
-  }, { passive: true });
 
   // --- Auto-Playing Web Audio Music Box ---
   let audioCtx = null, musicPlaying = true, musicTimer = null, noteIdx = 0;
