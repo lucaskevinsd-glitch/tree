@@ -160,7 +160,7 @@
   .drawer h2 { font-size: 12px; font-weight: 600; color: #cbd5e1; margin: 11px 0 7px; }
   .drawer h2:first-child { margin-top: 0; }
 
-  .swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+  .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
   .swatch { height: 28px; border-radius: 8px; border: 2px solid transparent; cursor: pointer; }
   .swatch.active { border-color: #ffffff; box-shadow: 0 0 10px rgba(255, 255, 255, 0.5); }
 
@@ -279,6 +279,103 @@
 
   body.gift-mode .creator-only { display: none !important; }
 
+  /* Cinematic Blessing Card Overlay (inspired by video 00:15) */
+  .blessing-overlay {
+    position: absolute; inset: 0; z-index: 16;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 28px 24px 96px; text-align: center;
+    background: radial-gradient(circle at 50% 42%, rgba(16, 28, 22, 0.36) 0%, rgba(3, 9, 20, 0.72) 100%);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.75s ease;
+  }
+  .blessing-overlay.show { opacity: 1; pointer-events: auto; cursor: pointer; }
+  .blessing-serif {
+    font-family: Georgia, "Times New Roman", "Songti SC", "STSong", serif;
+    font-size: clamp(24px, 4.4vw, 48px);
+    line-height: 1.32;
+    font-weight: 500;
+    max-width: min(680px, 90vw);
+    color: #fef3c7;
+    text-shadow: 0 0 28px rgba(251, 191, 36, 0.52), 0 4px 18px rgba(0, 0, 0, 0.72);
+    transform: translateY(16px);
+    transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .blessing-overlay.show .blessing-serif { transform: translateY(0); }
+  .blessing-sub {
+    margin-top: 16px;
+    font-size: clamp(13px, 1.6vw, 17px);
+    letter-spacing: 0.08em;
+    color: rgba(254, 243, 199, 0.88);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+  }
+  .blessing-personal {
+    margin-top: 12px;
+    padding: 7px 18px;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.14);
+    border: 1px solid rgba(253, 224, 71, 0.32);
+    font-size: clamp(13px, 1.5vw, 15px);
+    color: #fffbeb;
+    backdrop-filter: blur(8px);
+  }
+  .blessing-close-tip {
+    margin-top: 22px; font-size: 11.5px; color: rgba(226, 240, 255, 0.55);
+  }
+
+  /* Polaroid Memory Card Lightbox Modal (inspired by video 00:08 & 00:10) */
+  .memory-modal {
+    position: absolute; inset: 0; z-index: 38;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(3, 8, 18, 0.68);
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.28s ease;
+    padding: 20px;
+  }
+  .memory-modal.show { opacity: 1; pointer-events: auto; }
+  .polaroid-card {
+    position: relative;
+    width: min(360px, 86vw);
+    padding: 14px 14px 18px;
+    border-radius: 10px;
+    background: linear-gradient(160deg, #fffdf7 0%, #f5ebd6 100%);
+    color: #292524;
+    box-shadow: 0 0 42px rgba(251, 191, 36, 0.42), 0 24px 60px rgba(0, 0, 0, 0.72);
+    transform: scale(0.86) rotate(-1.5deg);
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .memory-modal.show .polaroid-card { transform: scale(1) rotate(0deg); }
+  .polaroid-photo-wrap {
+    width: 100%; aspect-ratio: 4 / 3;
+    border-radius: 5px; overflow: hidden;
+    background: #0f172a;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  }
+  .polaroid-photo-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .polaroid-caption {
+    margin-top: 12px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  }
+  .polaroid-title {
+    font-family: Georgia, "Songti SC", serif; font-size: 16px; font-weight: 600; color: #1c1917;
+  }
+  .polaroid-sub {
+    font-size: 12px; color: #78716c;
+  }
+  .polaroid-nav {
+    margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .polaroid-btn {
+    border: 1px solid rgba(120, 113, 108, 0.28); background: rgba(255, 255, 255, 0.65);
+    color: #44403c; padding: 5px 12px; border-radius: 999px; font-size: 12px; cursor: pointer;
+  }
+  .polaroid-btn:hover { background: #ffffff; color: #1c1917; }
+  .polaroid-close {
+    position: absolute; top: -12px; right: -12px;
+    width: 30px; height: 30px; border-radius: 50%; border: none;
+    background: rgba(15, 23, 42, 0.9); color: #fef3c7;
+    font-size: 14px; cursor: pointer; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  }
+
   .hint {
     position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%);
     font-size: 11.5px; color: rgba(226, 240, 255, 0.72); pointer-events: none;
@@ -361,6 +458,15 @@
       <button class="avatar-clear" id="avatarClear" type="button">清除</button>
     </div>
 
+    <h2>回忆拍立得照片墙</h2>
+    <div class="avatar-row">
+      <label class="upload-btn">
+        📷 上传回忆照片（可多选）
+        <input type="file" id="memoryUpload" accept="image/*" multiple style="display:none" />
+      </label>
+      <button class="share-sub-btn" id="memoryReset" type="button" style="flex:0 0 auto;padding:5px 9px;">恢复默认6张</button>
+    </div>
+
     <div class="share-box">
       <button class="share-primary-btn" id="btnCopyGiftLink" type="button">🔗 复制专属链接（手机微信直开）</button>
       <button class="share-file-btn" id="btnExportFile" type="button">📄 导出专属小文件 (.html)</button>
@@ -378,9 +484,34 @@
     </div>
   </div>
 
-  <div class="hint" id="hint">轻触画面激活音乐盒 · 拖拽 360° 旋转 · 点击礼盒拆惊喜 🎁</div>
+  <div class="blessing-overlay" id="blessingOverlay">
+    <div class="blessing-serif">May your Christmas be filled with joy, happiness, and warm holiday cheer.</div>
+    <div class="blessing-sub">A season of peace, love, and luminous memories.</div>
+    <div class="blessing-personal" id="blessingPersonal">致 圣诞快乐 · 祝你天天开心，平安喜乐 ✨</div>
+    <div class="blessing-close-tip">轻触任意处返回圣诞树</div>
+  </div>
+
+  <div class="memory-modal" id="memoryModal">
+    <div class="polaroid-card" id="polaroidCard">
+      <button class="polaroid-close" id="polaroidClose" type="button">✕</button>
+      <div class="polaroid-photo-wrap"><img id="polaroidImg" src="" alt="memory" /></div>
+      <div class="polaroid-caption">
+        <div class="polaroid-title" id="polaroidTitle">雪夜暖屋</div>
+        <div class="polaroid-sub" id="polaroidSub">Winter Memory · 01</div>
+      </div>
+      <div class="polaroid-nav">
+        <button class="polaroid-btn" id="polaroidPrev" type="button">‹ 上一张</button>
+        <span class="polaroid-sub" id="polaroidIndex">1 / 6</span>
+        <button class="polaroid-btn" id="polaroidNext" type="button">下一张 ›</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint" id="hint">拖拽 360° 旋转 · 点击照片卡/礼盒拆惊喜 · 试试「记忆星环」🌌</div>
 
   <div class="quick-bar">
+    <button class="q-btn" id="btnGalaxy">🌌 记忆星环</button>
+    <button class="q-btn" id="btnBlessing">💌 贺卡祝福</button>
     <button class="q-btn active" id="btnLights">💡 暖灯呼吸</button>
     <button class="q-btn active" id="btnSanta">🛷 圣诞雪橇</button>
     <button class="q-btn active" id="btnFirework">🎆 自动烟花</button>
@@ -460,6 +591,13 @@ function drawTreeDetails(time) {
       needles: ['#082429', '#0f3840', '#194d57', '#266570', '#39808c'],
       dust: ['#ffffff', '#f3e8ff', '#d8b4fe', '#c084fc', '#818cf8', '#67e8f9'],
       ribbon: '#f5f3ff', ribbonGlow: '#a855f7', baseRing: '#c084fc', starGlow: '#c084fc'
+    },
+    {
+      id: 'warmgold', name: '暖金回忆圣诞',
+      swatch: 'linear-gradient(135deg, #123b26, #eab308 58%, #fef3c7)',
+      needles: ['#0a2617', '#133d25', '#1d5434', '#296e44', '#398a57'],
+      dust: ['#fffbeb', '#fef3c7', '#fde68a', '#fbbf24', '#f59e0b', '#fca5a5'],
+      ribbon: '#fef9c3', ribbonGlow: '#f59e0b', baseRing: '#fde047', starGlow: '#fbbf24'
     }
   ];
 
@@ -662,6 +800,7 @@ function drawTreeDetails(time) {
   let camAngleY = 0.25, camAngleX = 0.10, camZoom = 1.0, targetZoom = 1.0;
   let velY = 0, velX = 0;
   let autoSpin = true, lightMode = 0, santaLoop = true, autoFireworks = true, time = 0;
+  let galaxyMode = false, explodeAmt = 0, blessingCardMode = false;
 
   // 3-Act Choreography Timer (0 -> 1 over ~6.2s)
   let introClock = 0;
@@ -684,7 +823,193 @@ function drawTreeDetails(time) {
 
   let dustParticles = [], pineFoliage = [], ribbonPoints = [], baseRingPoints = [], ornaments = [], baseGifts = [];
   let snowParticles = [], bgStars = [], fireworks = [], floatingToasts = [], projectedGifts = [];
+  let memoryCards = [], projectedCards = [], activeMemoryIdx = 0;
   let santaSleigh = { active: true, x: -120, y: 82, speed: 1.3, cooldown: 0 };
+
+  // Procedurally-painted warm Christmas miniature illustrations for the 6 floating Polaroid cards
+  function paintMemoryScene(kind) {
+    const c = document.createElement('canvas');
+    c.width = 240; c.height = 180;
+    const g = c.getContext('2d');
+    const w = c.width, h = c.height;
+
+    if (kind === 0) {
+      // 1. Snowy Wooden Cabin (inspired by video 00:08)
+      const sky = g.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#0a1628'); sky.addColorStop(0.55, '#19324a'); sky.addColorStop(1, '#263a45');
+      g.fillStyle = sky; g.fillRect(0, 0, w, h);
+      // Warm moon glow & stars
+      g.fillStyle = '#fef3c7';
+      for (let i = 0; i < 24; i++) { g.globalAlpha = 0.4 + (i % 5) * 0.12; g.fillRect((i * 43) % w, (i * 29) % 85, 1.8, 1.8); }
+      g.globalAlpha = 1;
+      // Snow ground
+      g.fillStyle = '#cbd5e1'; g.beginPath(); g.ellipse(w * 0.5, h * 0.96, w * 0.72, h * 0.30, 0, 0, Math.PI * 2); g.fill();
+      // Pine silhouettes
+      const drawPine = (px, py, s) => {
+        g.fillStyle = '#0f2922';
+        g.beginPath(); g.moveTo(px, py - s); g.lineTo(px - s * 0.45, py); g.lineTo(px + s * 0.45, py); g.closePath(); g.fill();
+        g.fillStyle = '#e2e8f0';
+        g.beginPath(); g.moveTo(px, py - s); g.lineTo(px - s * 0.18, py - s * 0.6); g.lineTo(px + s * 0.18, py - s * 0.6); g.closePath(); g.fill();
+      };
+      drawPine(34, 134, 54); drawPine(62, 132, 42); drawPine(188, 134, 58); drawPine(214, 138, 44);
+      // Warm glow behind cabin
+      const glow = g.createRadialGradient(120, 118, 8, 120, 118, 72);
+      glow.addColorStop(0, 'rgba(251, 191, 36, 0.55)'); glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+      g.fillStyle = glow; g.fillRect(40, 48, 160, 130);
+      // Cabin body & snowy roof
+      g.fillStyle = '#452312'; g.fillRect(78, 96, 84, 46);
+      g.fillStyle = '#7c2d12'; g.fillRect(142, 66, 12, 24);
+      g.fillStyle = '#f8fafc';
+      g.beginPath(); g.moveTo(68, 99); g.lineTo(120, 62); g.lineTo(172, 99); g.lineTo(164, 103); g.lineTo(120, 72); g.lineTo(76, 103); g.closePath(); g.fill();
+      // Glowing golden windows & door
+      g.fillStyle = '#fde047'; g.fillRect(88, 108, 18, 16); g.fillRect(134, 108, 18, 16);
+      g.fillStyle = '#f59e0b'; g.fillRect(112, 112, 16, 30);
+      g.strokeStyle = '#451a03'; g.lineWidth = 1.6;
+      g.strokeRect(88, 108, 18, 16); g.strokeRect(134, 108, 18, 16);
+      // Warm reflection on snow
+      const ref = g.createRadialGradient(120, 152, 4, 120, 152, 54);
+      ref.addColorStop(0, 'rgba(253, 224, 71, 0.5)'); ref.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      g.fillStyle = ref; g.fillRect(60, 138, 120, 38);
+    } else if (kind === 1) {
+      // 2. Lantern-Lit Festive Street (inspired by video 00:10)
+      const sky = g.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#101829'); sky.addColorStop(0.6, '#2b2430'); sky.addColorStop(1, '#1c1917');
+      g.fillStyle = sky; g.fillRect(0, 0, w, h);
+      // Warm vanishing road
+      const road = g.createLinearGradient(0, 96, 0, h);
+      road.addColorStop(0, '#fbbf24'); road.addColorStop(0.5, '#78350f'); road.addColorStop(1, '#1c1917');
+      g.fillStyle = road;
+      g.beginPath(); g.moveTo(104, 104); g.lineTo(136, 104); g.lineTo(204, h); g.lineTo(36, h); g.closePath(); g.fill();
+      // Left & right European shopfronts
+      g.fillStyle = '#1e1b26'; g.fillRect(0, 34, 78, 146); g.fillRect(162, 34, 78, 146);
+      g.fillStyle = '#2c2330'; g.fillRect(78, 62, 26, 78); g.fillRect(136, 62, 26, 78);
+      // Warm shop windows
+      const winCoords = [[12, 92, 22, 28], [44, 96, 20, 26], [174, 96, 20, 26], [204, 92, 22, 28], [82, 94, 14, 18], [144, 94, 14, 18]];
+      for (const [wx, wy, ww, wh] of winCoords) {
+        g.fillStyle = '#fde68a'; g.fillRect(wx, wy, ww, wh);
+      }
+      // String lights across street
+      g.strokeStyle = 'rgba(253, 224, 71, 0.55)'; g.lineWidth = 1.2;
+      for (let row = 0; row < 3; row++) {
+        const ry = 48 + row * 18;
+        g.beginPath(); g.moveTo(64, ry); g.quadraticCurveTo(120, ry + 18, 176, ry); g.stroke();
+        for (let b = 0; b <= 6; b++) {
+          const t = b / 6, bx = 64 + t * 112, by = ry + Math.sin(t * Math.PI) * 10;
+          g.fillStyle = '#fef08a'; g.beginPath(); g.arc(bx, by, 2.2, 0, Math.PI * 2); g.fill();
+        }
+      }
+      // Two silhouettes walking together
+      g.fillStyle = '#0f172a';
+      g.beginPath(); g.arc(114, 128, 3.8, 0, Math.PI * 2); g.arc(124, 130, 3.5, 0, Math.PI * 2); g.fill();
+      g.fillRect(110, 132, 7, 18); g.fillRect(121, 134, 6.5, 16);
+    } else if (kind === 2) {
+      // 3. Aurora Over Mirror Lake
+      const sky = g.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#040a18'); sky.addColorStop(0.55, '#0b2238'); sky.addColorStop(1, '#061322');
+      g.fillStyle = sky; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 6; i++) {
+        const ag = g.createLinearGradient(0, 10, 0, 105);
+        ag.addColorStop(0, 'rgba(139, 92, 246, 0)');
+        ag.addColorStop(0.45, i % 2 === 0 ? 'rgba(52, 211, 153, 0.45)' : 'rgba(56, 189, 248, 0.35)');
+        ag.addColorStop(1, 'rgba(52, 211, 153, 0)');
+        g.fillStyle = ag;
+        g.beginPath(); g.moveTo(0, 48 + i * 6); g.bezierCurveTo(75, 14 + i * 8, 165, 78 - i * 6, w, 34 + i * 5);
+        g.lineTo(w, 112); g.lineTo(0, 112); g.closePath(); g.fill();
+      }
+      g.fillStyle = '#0f172a';
+      g.beginPath(); g.moveTo(0, 126); g.lineTo(54, 86); g.lineTo(106, 116); g.lineTo(168, 78); g.lineTo(w, 120); g.lineTo(w, 130); g.lineTo(0, 130); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(52, 211, 153, 0.16)'; g.fillRect(0, 130, w, 50);
+    } else if (kind === 3) {
+      // 4. Cozy Fireplace & Stockings
+      const bg = g.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, '#27140c'); bg.addColorStop(1, '#120804');
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#451a03'; g.fillRect(42, 46, 156, 134);
+      g.fillStyle = '#78350f'; g.fillRect(34, 38, 172, 14);
+      g.fillStyle = '#0c0a09'; g.fillRect(72, 86, 96, 94);
+      // Warm fire glow
+      const fg = g.createRadialGradient(120, 146, 6, 120, 146, 56);
+      fg.addColorStop(0, '#fef08a'); fg.addColorStop(0.4, '#f97316'); fg.addColorStop(1, 'rgba(249, 115, 22, 0)');
+      g.fillStyle = fg; g.fillRect(66, 88, 108, 92);
+      // 3 Christmas stockings
+      [78, 120, 162].forEach((sx, i) => {
+        g.fillStyle = i === 1 ? '#15803d' : '#dc2626';
+        g.fillRect(sx - 7, 52, 14, 24);
+        g.beginPath(); g.arc(sx + 4, 76, 8, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#f8fafc'; g.fillRect(sx - 9, 48, 18, 6);
+      });
+    } else if (kind === 4) {
+      // 5. Hot Cocoa by Frosted Window
+      g.fillStyle = '#0f2238'; g.fillRect(0, 0, w, h);
+      // Window frame
+      g.strokeStyle = '#3b2416'; g.lineWidth = 8; g.strokeRect(18, 14, 204, 122);
+      g.lineWidth = 5; g.beginPath(); g.moveTo(120, 14); g.lineTo(120, 136); g.moveTo(18, 76); g.lineTo(222, 76); g.stroke();
+      // Snow outside
+      g.fillStyle = '#e0f2fe';
+      for (let i = 0; i < 28; i++) { g.beginPath(); g.arc(26 + (i * 37) % 188, 22 + (i * 23) % 108, 1.8, 0, Math.PI * 2); g.fill(); }
+      // Wooden sill & mug
+      g.fillStyle = '#452312'; g.fillRect(0, 134, w, 46);
+      g.fillStyle = '#dc2626'; g.beginPath(); g.roundRect(96, 106, 48, 44, 6); g.fill();
+      g.strokeStyle = '#dc2626'; g.lineWidth = 5; g.beginPath(); g.arc(146, 128, 11, -Math.PI / 2, Math.PI / 2); g.stroke();
+      g.fillStyle = '#fef3c7'; g.beginPath(); g.ellipse(120, 108, 22, 6, 0, 0, Math.PI * 2); g.fill();
+      // Steam curls
+      g.strokeStyle = 'rgba(255, 255, 255, 0.55)'; g.lineWidth = 2;
+      [108, 120, 132].forEach(sx => {
+        g.beginPath(); g.moveTo(sx, 98); g.quadraticCurveTo(sx - 5, 86, sx + 3, 74); g.stroke();
+      });
+    } else {
+      // 6. Silent Night Village & Sleigh
+      const sky = g.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#071024'); sky.addColorStop(0.65, '#162c4d'); sky.addColorStop(1, '#1e3a5f');
+      g.fillStyle = sky; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#fef08a'; g.beginPath(); g.arc(182, 42, 16, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#0c1a36'; g.beginPath(); g.arc(189, 38, 14, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#e2e8f0'; g.beginPath(); g.ellipse(w * 0.5, h * 0.98, w * 0.75, h * 0.34, 0, 0, Math.PI * 2); g.fill();
+      [48, 92, 142, 184].forEach((hx, i) => {
+        const hh = 24 + (i % 2) * 8;
+        g.fillStyle = '#1e293b'; g.fillRect(hx, 134 - hh, 24, hh);
+        g.fillStyle = '#f8fafc'; g.beginPath(); g.moveTo(hx - 4, 134 - hh); g.lineTo(hx + 12, 120 - hh); g.lineTo(hx + 28, 134 - hh); g.closePath(); g.fill();
+        g.fillStyle = '#fde047'; g.fillRect(hx + 8, 140 - hh, 7, 8);
+      });
+    }
+
+    // Subtle gentle snow speckles on every illustration
+    g.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    for (let i = 0; i < 16; i++) {
+      g.beginPath(); g.arc((i * 53 + kind * 19) % w, (i * 31 + kind * 13) % h, 1.2, 0, Math.PI * 2); g.fill();
+    }
+    return c;
+  }
+
+  const DEFAULT_MEMORIES = [
+    { title: '雪夜暖屋', sub: 'Winter Cabin · 01' },
+    { title: '冬日街角', sub: 'Festive Street · 02' },
+    { title: '极光之约', sub: 'Aurora Night · 03' },
+    { title: '炉火暖冬', sub: 'Cozy Fireplace · 04' },
+    { title: '热可可时光', sub: 'Hot Cocoa · 05' },
+    { title: '平安夜星光', sub: 'Silent Night · 06' }
+  ];
+
+  function initDefaultMemories() {
+    memoryCards = DEFAULT_MEMORIES.map((m, idx) => {
+      const c = paintMemoryScene(idx);
+      const ang = (idx / DEFAULT_MEMORIES.length) * Math.PI * 2;
+      return {
+        title: m.title,
+        sub: m.sub,
+        img: c,
+        src: c.toDataURL('image/png'),
+        angle: ang,
+        treeR: 186 + (idx % 2) * 28,
+        treeY: -78 + (idx % 3) * 78,
+        galaxyR: 195 + (idx % 3) * 58,
+        galaxyY: -105 + idx * 42,
+        tilt: (idx % 2 === 0 ? -1 : 1) * (0.05 + (idx % 3) * 0.03),
+        bobPhase: idx * 1.15
+      };
+    });
+  }
+  initDefaultMemories();
 
   const TREE_TOP = -215, TREE_BASE = 185, TREE_H = TREE_BASE - TREE_TOP, MAX_R = 172;
   const GIFT_SURPRISES = [
@@ -721,8 +1046,10 @@ function drawTreeDetails(time) {
           const shadeIdx = Math.min(4, Math.floor(f * 3.6 + rand(0, 1.1)));
           const tipIdx = Math.min(4, shadeIdx + 1);
           const rev = Math.max(0.03, Math.min(0.68, 0.04 + (1 - u) * 0.62 + rand(-0.02, 0.02)));
+          const ga = a + rand(-0.6, 0.6), gr = rand(140, 340);
           pineFoliage.push({
             type: 'sprig', x: bx, y: by, z: bz,
+            gx: Math.cos(ga) * gr, gy: rand(-145, 135), gz: Math.sin(ga) * gr,
             size: (20 + (1 - f * 0.25) * 14 + u * 9) * rand(0.86, 1.16),
             baseColor: currentTheme.needles[shadeIdx],
             tipColor: currentTheme.needles[tipIdx],
@@ -743,8 +1070,13 @@ function drawTreeDetails(time) {
       const r = outerR * radialBias;
       const angle = Math.random() * Math.PI * 2;
       const revealAt = 0.04 + (1 - u) * 0.62 + rand(-0.02, 0.02); // tree dust finishes around t=0.68 (4.2s)
+      // Swirling cosmic disc target for Galaxy Mode
+      const gAng = angle + u * 3.8 + rand(-0.4, 0.4);
+      const gRad = 85 + Math.pow(Math.random(), 0.75) * 290;
+      const gY = (Math.random() - 0.5) * 170 * (0.45 + 0.55 * (1 - gRad / 390)) + Math.sin(gAng * 2) * 28;
       dustParticles.push({
         x: Math.cos(angle) * r, y, z: Math.sin(angle) * r,
+        gx: Math.cos(gAng) * gRad, gy: gY, gz: Math.sin(gAng) * gRad,
         size: Math.random() < 0.16 ? rand(2.2, 3.8) : rand(0.9, 2.0),
         color: pick(currentTheme.dust),
         phase: Math.random() * Math.PI * 2, speed: rand(1.6, 4.2),
@@ -759,7 +1091,17 @@ function drawTreeDetails(time) {
       const y = TREE_TOP + u * TREE_H;
       const angle = p * Math.PI * 2 * turns;
       const r = Math.pow(u, 0.94) * MAX_R * 1.03 + 3;
-      ribbonPoints.push({ x: Math.cos(angle) * r, y, z: Math.sin(angle) * r, p });
+      // Unwind spiral into wide tilted golden orbital ring in Galaxy Mode!
+      const ringIdx = Math.floor(p * 3);
+      const ringP = (p * 3) % 1;
+      const gA = ringP * Math.PI * 2;
+      const gR = 170 + ringIdx * 52;
+      const tilt = (ringIdx - 1) * 0.24;
+      const gx = Math.cos(gA) * gR;
+      const gz0 = Math.sin(gA) * gR;
+      const gy = -gz0 * Math.sin(tilt) + (ringIdx - 1) * 22;
+      const gz = gz0 * Math.cos(tilt);
+      ribbonPoints.push({ x: Math.cos(angle) * r, y, z: Math.sin(angle) * r, gx, gy, gz, p });
     }
 
     for (let i = 0; i <= 120; i++) {
@@ -777,9 +1119,11 @@ function drawTreeDetails(time) {
       const angle = p * Math.PI * 2 * turns + rand(-0.35, 0.35);
       const r = Math.pow(u, 0.94) * MAX_R * 1.02 + 5;
       const y = TREE_TOP + u * TREE_H + rand(-3, 5);
+      const ga = angle + 1.2, gr = 155 + (i % 4) * 44;
       ornaments.push({
         kind: ornTypes[i % ornTypes.length],
         x: Math.cos(angle) * r, y, z: Math.sin(angle) * r,
+        gx: Math.cos(ga) * gr, gy: rand(-125, 115), gz: Math.sin(ga) * gr,
         size: rand(19, 25),
         revealAt: 0.42 + p * 0.44
       });
@@ -987,6 +1331,10 @@ function drawTreeDetails(time) {
 
   function drawGift(sx, sy, w, h, pal, bounce) {
     ctx.save(); ctx.translate(sx, sy - bounce);
+    // Warm golden glow pool on ground (inspired by video 00:00 & 00:17)
+    const pool = ctx.createRadialGradient(0, h * 0.52 + bounce, 1, 0, h * 0.52 + bounce, w * 0.95);
+    pool.addColorStop(0, 'rgba(253, 224, 71, 0.28)'); pool.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = pool; ctx.beginPath(); ctx.ellipse(0, h * 0.52 + bounce, w * 0.95, h * 0.34, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.42)'; ctx.beginPath(); ctx.ellipse(0, h * 0.52 + bounce, w * 0.66, h * 0.2, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = pal.box; ctx.fillRect(-w * 0.5, -h * 0.5, w * 0.68, h);
     ctx.fillStyle = pal.side; ctx.fillRect(w * 0.18, -h * 0.5, w * 0.32, h);
@@ -999,6 +1347,44 @@ function drawTreeDetails(time) {
     ctx.ellipse(-w * 0.22, -h * 0.62, w * 0.14, h * 0.10, -0.35, 0, Math.PI * 2);
     ctx.ellipse(-w * 0.06, -h * 0.62, w * 0.14, h * 0.10, 0.35, 0, Math.PI * 2);
     ctx.stroke(); ctx.restore();
+  }
+
+  function drawPolaroidIn3D(sx, sy, cw, ch, card, alpha, tilt) {
+    ctx.save();
+    ctx.translate(sx, sy);
+    ctx.rotate(tilt);
+    ctx.globalAlpha = alpha;
+
+    // Warm golden rim aura
+    ctx.shadowColor = 'rgba(251, 191, 36, 0.62)';
+    ctx.shadowBlur = Math.max(8, cw * 0.26);
+    ctx.fillStyle = '#fdf8ec';
+    const r = Math.max(2, cw * 0.06);
+    ctx.beginPath(); ctx.roundRect(-cw * 0.5, -ch * 0.5, cw, ch, r); ctx.fill();
+
+    // Inner photo
+    ctx.shadowBlur = 0;
+    const pad = Math.max(2.5, cw * 0.075);
+    const pw = cw - pad * 2;
+    const ph = ch * 0.72 - pad;
+    if (card.img && (card.img instanceof HTMLCanvasElement || card.img.complete)) {
+      ctx.save();
+      ctx.beginPath(); ctx.roundRect(-cw * 0.5 + pad, -ch * 0.5 + pad, pw, ph, Math.max(1, r * 0.5)); ctx.clip();
+      const iw = card.img.width || 240, ih = card.img.height || 180;
+      const scale = Math.max(pw / iw, ph / ih);
+      const dw = iw * scale, dh = ih * scale;
+      ctx.drawImage(card.img, -dw * 0.5, -ch * 0.5 + pad + (ph - dh) * 0.5, dw, dh);
+      ctx.restore();
+    }
+
+    // Subtle miniature caption when card is large enough
+    if (cw >= 38) {
+      ctx.fillStyle = '#44403c';
+      ctx.font = `500 ${Math.max(7, Math.min(11, cw * 0.14))}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(card.title.slice(0, 8), 0, ch * 0.5 - Math.max(4, ch * 0.09));
+    }
+    ctx.restore();
   }
 
   function resetIntro() {
@@ -1035,21 +1421,31 @@ function drawTreeDetails(time) {
       }
     }
 
+    // Smoothly morph between Christmas Tree (0) and Memory Galaxy Star-Ring (1)!
+    explodeAmt += ((galaxyMode ? 1 : 0) - explodeAmt) * 0.045;
+    if (Math.abs(explodeAmt) < 0.0005) explodeAmt = 0;
+    const e = explodeAmt * explodeAmt * (3 - 2 * explodeAmt);
+
+    // Hide right-side greeting during Galaxy Mode or Cinematic Blessing Mode so visuals stay unobstructed
+    if (introClock > 0.86) {
+      heroGreeting.classList.toggle('visible', !galaxyMode && !blessingCardMode);
+    }
+
     // Smoothly shift tree to left-center (0.34*W) on wide screens once greeting appears!
-    const targetXRatio = (introClock > 0.72 && W > 600) ? 0.34 : 0.50;
+    const targetXRatio = (introClock > 0.72 && W > 600 && !galaxyMode && !blessingCardMode) ? 0.34 : 0.50;
     treeCenterXRatio += (targetXRatio - treeCenterXRatio) * 0.035;
 
     if (autoFireworks && time >= nextAutoFwTime) {
       spawnFirework(); nextAutoFwTime = time + rand(1.7, 3.0);
     }
 
-    if (autoSpin && !isDragging) camAngleY += 0.0046;
+    if (autoSpin && !isDragging) camAngleY += galaxyMode ? 0.0036 : 0.0046;
     camAngleY += velY; camAngleX = Math.max(-0.22, Math.min(0.45, camAngleX + velX));
     velY *= 0.92; velX *= 0.88; camZoom += (targetZoom - camZoom) * 0.1;
 
-    const baseScale = (Math.min(W, H) / 520) * camZoom;
+    const baseScale = (Math.min(W, H) / 520) * camZoom * (1 - 0.14 * e);
     const cx = W * treeCenterXRatio;
-    const cy = (W <= 600 && introClock > 0.72) ? H * 0.56 : H * 0.50;
+    const cy = (W <= 600 && introClock > 0.72 && !galaxyMode) ? H * 0.56 : H * 0.50;
     const fov = 700;
     const cosY = Math.cos(camAngleY), sinY = Math.sin(camAngleY);
     const cosX = Math.cos(camAngleX), sinX = Math.sin(camAngleX);
@@ -1058,7 +1454,7 @@ function drawTreeDetails(time) {
 
     // 1. Wavy Glowing Halo Ring on Frozen Lake Floor (appears in Act 2)
     if (introClock > 0.38) {
-      const ringAlpha = Math.min(1, (introClock - 0.38) / 0.16);
+      const ringAlpha = Math.min(1, (introClock - 0.38) / 0.16) * (1 - 0.55 * e);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = currentTheme.baseRing;
@@ -1068,8 +1464,9 @@ function drawTreeDetails(time) {
       ctx.globalAlpha = 0.68 * ringAlpha;
       ctx.beginPath();
       let started = false;
+      const ringExpand = 1 + 0.45 * e;
       for (const bp of baseRingPoints) {
-        const p = project(bp.x, bp.y, bp.z, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+        const p = project(bp.x * ringExpand, bp.y, bp.z * ringExpand, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
         if (!p) continue;
         if (!started) { ctx.moveTo(p.sx, p.sy); started = true; } else ctx.lineTo(p.sx, p.sy);
       }
@@ -1077,41 +1474,51 @@ function drawTreeDetails(time) {
     }
 
     // 1.5 Lush Evergreen Spruce Foliage & Cedar Trunk (depth-sorted back-to-front under the starlight!)
-    const sortedPine = [];
-    for (let i = 0; i < pineFoliage.length; i++) {
-      const pf = pineFoliage[i];
-      if (introClock < pf.revealAt) continue;
-      const pop = Math.min(1, (introClock - pf.revealAt) / 0.08);
-      const p = project(pf.x, pf.y, pf.z, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
-      if (p) sortedPine.push({ pf, p, pop });
-    }
-    sortedPine.sort((a, b) => b.p.depth - a.p.depth);
-    ctx.save();
-    for (let i = 0; i < sortedPine.length; i++) {
-      const { pf, p, pop } = sortedPine[i];
-      const easePop = pop < 1 ? 1 - Math.pow(1 - pop, 3) : 1;
-      if (pf.type === 'trunk') {
-        ctx.globalAlpha = 0.85 * easePop;
-        const rw = pf.radius * p.scale * easePop, rh = pf.h * p.scale;
-        const tg = ctx.createLinearGradient(p.sx - rw, p.sy, p.sx + rw, p.sy);
-        tg.addColorStop(0, '#1f1008'); tg.addColorStop(0.4, '#472816'); tg.addColorStop(1, '#1a0c05');
-        ctx.fillStyle = tg; ctx.fillRect(p.sx - rw, p.sy - rh * 0.5, rw * 2, rh);
-      } else {
-        ctx.globalAlpha = 0.72 * easePop;
-        const sz = pf.size * p.scale * easePop;
-        ctx.drawImage(getPineSprig(pf.baseColor, pf.tipColor, pf.frost), p.sx - sz * 0.5, p.sy - sz * 0.5, sz, sz);
+    const pineAlphaFactor = 1 - 0.82 * e;
+    if (pineAlphaFactor > 0.04) {
+      const sortedPine = [];
+      for (let i = 0; i < pineFoliage.length; i++) {
+        const pf = pineFoliage[i];
+        if (introClock < pf.revealAt) continue;
+        const pop = Math.min(1, (introClock - pf.revealAt) / 0.08);
+        const px = e > 0 && pf.gx !== undefined ? pf.x + (pf.gx - pf.x) * e : pf.x;
+        const py = e > 0 && pf.gy !== undefined ? pf.y + (pf.gy - pf.y) * e : pf.y;
+        const pz = e > 0 && pf.gz !== undefined ? pf.z + (pf.gz - pf.z) * e : pf.z;
+        const p = project(px, py, pz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+        if (p) sortedPine.push({ pf, p, pop });
       }
+      sortedPine.sort((a, b) => b.p.depth - a.p.depth);
+      ctx.save();
+      for (let i = 0; i < sortedPine.length; i++) {
+        const { pf, p, pop } = sortedPine[i];
+        const easePop = pop < 1 ? 1 - Math.pow(1 - pop, 3) : 1;
+        if (pf.type === 'trunk') {
+          if (e > 0.7) continue;
+          ctx.globalAlpha = 0.85 * easePop * (1 - e * 1.3);
+          const rw = pf.radius * p.scale * easePop, rh = pf.h * p.scale;
+          const tg = ctx.createLinearGradient(p.sx - rw, p.sy, p.sx + rw, p.sy);
+          tg.addColorStop(0, '#1f1008'); tg.addColorStop(0.4, '#472816'); tg.addColorStop(1, '#1a0c05');
+          ctx.fillStyle = tg; ctx.fillRect(p.sx - rw, p.sy - rh * 0.5, rw * 2, rh);
+        } else {
+          ctx.globalAlpha = 0.72 * easePop * pineAlphaFactor;
+          const sz = pf.size * p.scale * easePop * (1 - 0.35 * e);
+          ctx.drawImage(getPineSprig(pf.baseColor, pf.tipColor, pf.frost), p.sx - sz * 0.5, p.sy - sz * 0.5, sz, sz);
+        }
+      }
+      ctx.restore();
     }
-    ctx.restore();
 
-    // 2. Frosted Starlight Micro-Particles (growing upward in Act 1!)
+    // 2. Frosted Starlight Micro-Particles (morphs into swirling Galaxy Nebula when e -> 1!)
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < dustParticles.length; i++) {
       const d = dustParticles[i];
       if (introClock < d.revealAt) continue;
       const pop = Math.min(1, (introClock - d.revealAt) / 0.08);
-      const p = project(d.x, d.y, d.z, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+      const px = e > 0 ? d.x + (d.gx - d.x) * e : d.x;
+      const py = e > 0 ? d.y + (d.gy - d.y) * e : d.y;
+      const pz = e > 0 ? d.z + (d.gz - d.z) * e : d.z;
+      const p = project(px, py, pz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
       if (!p) continue;
 
       let breath = 1;
@@ -1119,7 +1526,7 @@ function drawTreeDetails(time) {
       else if (lightMode === 1) breath = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.sin(time * 3.8 - d.u * 14), 2);
       else breath = 0.88;
 
-      const sz = d.size * p.scale * pop;
+      const sz = d.size * p.scale * pop * (1 + 0.35 * e);
       if (d.isSparkle) {
         const gs = sz * (1.8 + 0.8 * breath);
         ctx.globalAlpha = (0.55 + 0.45 * breath) * pop;
@@ -1132,29 +1539,34 @@ function drawTreeDetails(time) {
     }
     ctx.restore();
 
-    // 3. Continuous Luminous Spiral Ribbon (sweeps upward from 0.40 -> 0.88!)
+    // 3. Continuous Luminous Spiral Ribbon -> unwinds into 3 glowing tilted orbital rings in Galaxy Mode!
     const ribbonProg = Math.max(0, Math.min(1, (introClock - 0.40) / 0.48));
     const maxRibbonIdx = Math.floor(ribbonProg * (ribbonPoints.length - 1));
     if (maxRibbonIdx > 1) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = currentTheme.ribbonGlow;
-      ctx.lineWidth = 4.6 * baseScale; ctx.globalAlpha = 0.36;
+      const segSize = Math.floor(ribbonPoints.length / 3);
       ctx.beginPath();
       for (let i = 0; i <= maxRibbonIdx; i++) {
         const rp = ribbonPoints[i];
-        const p = project(rp.x, rp.y, rp.z, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+        const rx = e > 0 ? rp.x + (rp.gx - rp.x) * e : rp.x;
+        const ry = e > 0 ? rp.y + (rp.gy - rp.y) * e : rp.y;
+        const rz = e > 0 ? rp.z + (rp.gz - rp.z) * e : rp.z;
+        const p = project(rx, ry, rz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
         if (!p) continue;
-        if (i === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+        const splitJump = e > 0.25 && i > 0 && (i % segSize === 0);
+        if (i === 0 || splitJump) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
       }
+      ctx.strokeStyle = currentTheme.ribbonGlow;
+      ctx.lineWidth = (4.6 - 1.2 * e) * baseScale; ctx.globalAlpha = 0.36 + 0.14 * e;
       ctx.stroke();
 
       ctx.strokeStyle = currentTheme.ribbon;
       ctx.lineWidth = 1.7 * baseScale; ctx.globalAlpha = 0.94;
       ctx.stroke();
 
-      if (ribbonProg < 0.99) {
+      if (ribbonProg < 0.99 && e < 0.1) {
         const head = ribbonPoints[maxRibbonIdx];
         const hp = project(head.x, head.y, head.z, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
         if (hp) {
@@ -1165,21 +1577,39 @@ function drawTreeDetails(time) {
       ctx.restore();
     }
 
-    // 4. Depth-Sorted Detailed Hanging Ornaments & Base Gifts
+    // 4. Depth-Sorted Detailed Hanging Ornaments, Base Gifts & Floating Polaroid Memory Cards!
     const sortedProps = [];
     projectedGifts.length = 0;
+    projectedCards.length = 0;
     for (const o of ornaments) {
       if (introClock < o.revealAt) continue;
       const pop = Math.min(1, (introClock - o.revealAt) / 0.08);
-      const p = project(o.x, o.y, o.z, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+      const ox = e > 0 ? o.x + (o.gx - o.x) * e : o.x;
+      const oy = e > 0 ? o.y + (o.gy - o.y) * e : o.y;
+      const oz = e > 0 ? o.z + (o.gz - o.z) * e : o.z;
+      const p = project(ox, oy, oz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
       if (p) sortedProps.push({ type: 'orn', it: o, p, pop });
     }
     for (const g of baseGifts) {
       if (introClock < g.revealAt) continue;
       if (g.bounce > 0.1) g.bounce *= 0.86; else if (g.bounce) g.bounce = 0;
       const pop = Math.min(1, (introClock - g.revealAt) / 0.10);
-      const p = project(g.x, g.y, g.z, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+      const gSpread = 1 + 0.45 * e;
+      const p = project(g.x * gSpread, g.y + 18 * e, g.z * gSpread, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
       if (p) sortedProps.push({ type: 'gift', it: g, p, pop });
+    }
+    // Floating 3D Polaroid Memory Cards (orbiting gently in Tree Mode, expanding in Galaxy Mode!)
+    if (introClock > 0.74 && memoryCards.length > 0) {
+      const memPop = Math.min(1, (introClock - 0.74) / 0.18);
+      for (let i = 0; i < memoryCards.length; i++) {
+        const mc = memoryCards[i];
+        const a = mc.angle + time * (0.14 + 0.10 * e);
+        const rad = mc.treeR + (mc.galaxyR - mc.treeR) * e;
+        const cyPos = (mc.treeY + (mc.galaxyY - mc.treeY) * e) + Math.sin(time * 1.4 + mc.bobPhase) * (7 + 6 * e);
+        const mx = Math.cos(a) * rad, mz = Math.sin(a) * rad;
+        const p = project(mx, cyPos, mz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+        if (p) sortedProps.push({ type: 'card', it: mc, idx: i, p, pop: memPop });
+      }
     }
     sortedProps.sort((a, b) => b.p.depth - a.p.depth);
 
@@ -1190,9 +1620,18 @@ function drawTreeDetails(time) {
         const gw = g.w * item.p.scale * easePop, gh = g.h * item.p.scale * easePop;
         drawGift(item.p.sx, item.p.sy, gw, gh, g.pal, g.bounce * item.p.scale);
         projectedGifts.push({ it: g, sx: item.p.sx, sy: item.p.sy, w: gw, h: gh });
+      } else if (item.type === 'card') {
+        const mc = item.it;
+        const cardW = (44 + 44 * e) * item.p.scale * easePop;
+        const cardH = cardW * 1.12;
+        const depthFade = Math.max(0.42, Math.min(1, 1.15 - (item.p.depth - 420) / 760));
+        const alpha = (0.76 + 0.24 * e) * easePop * depthFade;
+        const wobbleTilt = mc.tilt + Math.sin(time * 1.2 + mc.bobPhase) * 0.035;
+        drawPolaroidIn3D(item.p.sx, item.p.sy, cardW, cardH, mc, alpha, wobbleTilt);
+        projectedCards.push({ idx: item.idx, sx: item.p.sx, sy: item.p.sy, w: cardW, h: cardH });
       } else {
         const o = item.it;
-        const sz = o.size * item.p.scale * easePop;
+        const sz = o.size * item.p.scale * easePop * (1 - 0.18 * e);
         let spr = null;
         if (o.kind === 'ginger') spr = getGingerbreadSprite();
         else if (o.kind === 'bell') spr = getBellSprite();
@@ -1206,11 +1645,12 @@ function drawTreeDetails(time) {
       }
     }
 
-    // 5. Diamond Starburst Topper blooms when ribbon reaches the peak!
+    // 5. Diamond Starburst Topper blooms when ribbon reaches the peak (glides to galaxy heart in Galaxy Mode!)
     if (introClock > 0.85) {
       const starPop = Math.min(1, (introClock - 0.85) / 0.12);
-      const sp = project(0, TREE_TOP - 4, 0, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
-      if (sp) drawDiamondStar(sp.sx, sp.sy, sp.scale, 1 - Math.pow(1 - starPop, 3));
+      const starY = (TREE_TOP - 4) * (1 - e) + (-10) * e;
+      const sp = project(0, starY, 0, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+      if (sp) drawDiamondStar(sp.sx, sp.sy, sp.scale * (1 + 0.25 * e), 1 - Math.pow(1 - starPop, 3));
     }
 
     // 6. Snowfall
@@ -1282,6 +1722,16 @@ function drawTreeDetails(time) {
     if (Math.hypot(e.clientX - downX, e.clientY - downY) < 6) {
       const rect = canvas.getBoundingClientRect();
       const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+      // 1. Check floating Polaroid memory cards first (front-most)
+      for (let i = projectedCards.length - 1; i >= 0; i--) {
+        const c = projectedCards[i];
+        if (Math.abs(mx - c.sx) <= c.w * 0.58 && Math.abs(my - c.sy) <= c.h * 0.58) {
+          openMemoryModal(c.idx);
+          playBell(783.99);
+          return;
+        }
+      }
+      // 2. Check base gift boxes
       let hitGift = null;
       for (let i = projectedGifts.length - 1; i >= 0; i--) {
         const g = projectedGifts[i];
@@ -1393,7 +1843,10 @@ function drawTreeDetails(time) {
   function updateDocTitle() {
     const n = (nameInput.value || '').trim();
     const t = (titleInput.value || DEFAULTS.title).trim();
+    const m = (blessingInput.value || '').trim();
     document.title = n && n !== DEFAULTS.name ? `${n} · ${t}` : `极光星辰 3D 圣诞树 · ${t}`;
+    const bp = document.getElementById('blessingPersonal');
+    if (bp) bp.textContent = m ? `致 ${n || DEFAULTS.name} · ${m}` : `致 ${n || DEFAULTS.name}`;
   }
 
   function renderAvatar() {
@@ -1594,7 +2047,111 @@ function drawTreeDetails(time) {
   });
   blessingInput.addEventListener('input', (e) => {
     blessingDisplay.textContent = e.target.value;
-    saveDraft();
+    updateDocTitle(); saveDraft();
+  });
+
+  // --- Memory Polaroid Modal & Galaxy / Blessing Modes (inspired by reference video) ---
+  const memoryModal = document.getElementById('memoryModal');
+  const polaroidImg = document.getElementById('polaroidImg');
+  const polaroidTitle = document.getElementById('polaroidTitle');
+  const polaroidSub = document.getElementById('polaroidSub');
+  const polaroidIndex = document.getElementById('polaroidIndex');
+  const blessingOverlay = document.getElementById('blessingOverlay');
+  const btnGalaxy = document.getElementById('btnGalaxy');
+  const btnBlessing = document.getElementById('btnBlessing');
+
+  function renderMemoryModal() {
+    if (!memoryCards.length) return;
+    activeMemoryIdx = (activeMemoryIdx + memoryCards.length) % memoryCards.length;
+    const mc = memoryCards[activeMemoryIdx];
+    polaroidImg.src = mc.src;
+    polaroidTitle.textContent = mc.title;
+    polaroidSub.textContent = mc.sub;
+    polaroidIndex.textContent = `${activeMemoryIdx + 1} / ${memoryCards.length}`;
+  }
+  function openMemoryModal(idx) {
+    activeMemoryIdx = idx;
+    renderMemoryModal();
+    memoryModal.classList.add('show');
+  }
+  function closeMemoryModal() {
+    memoryModal.classList.remove('show');
+  }
+  document.getElementById('polaroidClose').addEventListener('click', closeMemoryModal);
+  document.getElementById('polaroidPrev').addEventListener('click', () => { activeMemoryIdx--; renderMemoryModal(); playBell(659.25); });
+  document.getElementById('polaroidNext').addEventListener('click', () => { activeMemoryIdx++; renderMemoryModal(); playBell(783.99); });
+  memoryModal.addEventListener('click', (e) => { if (e.target === memoryModal) closeMemoryModal(); });
+
+  function setGalaxyMode(on) {
+    galaxyMode = !!on;
+    btnGalaxy.classList.toggle('active', galaxyMode);
+    if (galaxyMode) {
+      if (introClock < 0.9) introClock = 1;
+      setBlessingCardMode(false);
+      playBell(880);
+    }
+  }
+  function setBlessingCardMode(on) {
+    blessingCardMode = !!on;
+    btnBlessing.classList.toggle('active', blessingCardMode);
+    blessingOverlay.classList.toggle('show', blessingCardMode);
+    if (blessingCardMode) {
+      if (introClock < 0.9) introClock = 1;
+      if (galaxyMode) { galaxyMode = false; btnGalaxy.classList.remove('active'); }
+      updateDocTitle();
+      playBell(659.25);
+    }
+  }
+  btnGalaxy.addEventListener('click', () => { unlockAudio(); setGalaxyMode(!galaxyMode); });
+  btnBlessing.addEventListener('click', () => { unlockAudio(); setBlessingCardMode(!blessingCardMode); });
+  blessingOverlay.addEventListener('click', () => setBlessingCardMode(false));
+
+  document.getElementById('memoryUpload').addEventListener('change', (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 8);
+    if (!files.length) return;
+    let loaded = 0;
+    const nextCards = [];
+    files.forEach((file, idx) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = 400; c.height = 300;
+          const g = c.getContext('2d');
+          const scale = Math.max(c.width / img.width, c.height / img.height);
+          const dw = img.width * scale, dh = img.height * scale;
+          g.drawImage(img, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+          const ang = (idx / files.length) * Math.PI * 2;
+          const label = (file.name || '').replace(/\.[^.]+$/, '').slice(0, 10) || `专属回忆 ${idx + 1}`;
+          nextCards[idx] = {
+            title: label,
+            sub: `Custom Memory · 0${idx + 1}`,
+            img: c,
+            src: c.toDataURL('image/jpeg', 0.84),
+            angle: ang,
+            treeR: 186 + (idx % 2) * 28,
+            treeY: -78 + (idx % 3) * 78,
+            galaxyR: 195 + (idx % 3) * 58,
+            galaxyY: -105 + idx * 42,
+            tilt: (idx % 2 === 0 ? -1 : 1) * (0.05 + (idx % 3) * 0.03),
+            bobPhase: idx * 1.15
+          };
+          loaded++;
+          if (loaded === files.length) {
+            memoryCards = nextCards.filter(Boolean);
+            showToast(`📷 已更新 ${memoryCards.length} 张专属拍立得回忆照片`);
+          }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    e.target.value = '';
+  });
+  document.getElementById('memoryReset').addEventListener('click', () => {
+    initDefaultMemories();
+    showToast('↺ 已恢复 6 张默认圣诞插画照片');
   });
 
   avatarRow.querySelectorAll('.emoji-opt').forEach(btn => {
@@ -1652,7 +2209,12 @@ function drawTreeDetails(time) {
     if (musicPlaying) stepMusic(); else clearTimeout(musicTimer);
   });
 
-  document.getElementById('btnReplay').addEventListener('click', resetIntro);
+  document.getElementById('btnReplay').addEventListener('click', () => {
+    setGalaxyMode(false);
+    setBlessingCardMode(false);
+    closeMemoryModal();
+    resetIntro();
+  });
 
   document.getElementById('btnSave').addEventListener('click', () => {
     const link = document.createElement('a');
@@ -1751,7 +2313,7 @@ function drawTreeDetails(time) {
     if (greetEl) greetEl.classList.remove('visible');
     const drEl = clone.querySelector('#drawer');
     if (drEl) drEl.classList.add('hidden');
-    ['shareLinkWrap', 'toastBanner', 'exitPreviewBtn', 'avatarMeta'].forEach(id => {
+    ['shareLinkWrap', 'toastBanner', 'exitPreviewBtn', 'avatarMeta', 'memoryModal', 'blessingOverlay'].forEach(id => {
       const el = clone.querySelector('#' + id);
       if (el) el.classList.remove('show');
     });
