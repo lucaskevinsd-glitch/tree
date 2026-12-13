@@ -185,8 +185,34 @@
     width: 30px; height: 30px; border-radius: 50%;
     border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.06);
     cursor: pointer; font-size: 15px; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; padding: 0;
   }
-  .emoji-opt.active { border-color: #7dd3fc; background: rgba(56, 189, 248, 0.25); }
+  .emoji-opt img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .emoji-opt.active { border: 2px solid #7dd3fc; background: rgba(56, 189, 248, 0.25); box-shadow: 0 0 8px rgba(125, 211, 252, 0.45); }
+
+  .gallery-picker {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 7px;
+  }
+  .gallery-tile {
+    position: relative; aspect-ratio: 4 / 3; border-radius: 7px; overflow: hidden;
+    border: 2px solid rgba(255, 255, 255, 0.14); background: rgba(15, 23, 42, 0.8);
+    cursor: pointer; padding: 0; transition: transform 0.15s ease, border-color 0.15s ease;
+  }
+  .gallery-tile:hover { transform: scale(1.03); border-color: rgba(125, 211, 252, 0.55); }
+  .gallery-tile.selected { border-color: #34d399; box-shadow: 0 0 10px rgba(52, 211, 153, 0.4); }
+  .gallery-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gallery-badge {
+    position: absolute; top: 3px; right: 3px; min-width: 17px; height: 17px;
+    padding: 0 4px; border-radius: 999px; background: #10b981; color: #ffffff;
+    font-size: 10px; font-weight: 700; display: none; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  }
+  .gallery-tile.selected .gallery-badge { display: flex; }
+  .gallery-tile-label {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 3px;
+    background: linear-gradient(transparent, rgba(2, 6, 23, 0.86));
+    color: #f8fafc; font-size: 9.5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
   .upload-btn {
     padding: 5px 9px; border-radius: 7px;
     border: 1px dashed rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.05);
@@ -458,13 +484,15 @@
       <button class="avatar-clear" id="avatarClear" type="button">清除</button>
     </div>
 
-    <h2>回忆拍立得照片墙</h2>
+    <h2>回忆拍立得照片墙（点击勾选放入）</h2>
+    <div class="gallery-picker" id="galleryPicker"></div>
     <div class="avatar-row">
+      <button class="share-sub-btn" id="memorySelectAll" type="button" style="flex:0 0 auto;padding:5px 8px;">全选图库</button>
+      <button class="share-sub-btn" id="memoryReset" type="button" style="flex:0 0 auto;padding:5px 8px;">圣诞插画</button>
       <label class="upload-btn">
-        📷 上传回忆照片（可多选）
+        📷 本地上传
         <input type="file" id="memoryUpload" accept="image/*" multiple style="display:none" />
       </label>
-      <button class="share-sub-btn" id="memoryReset" type="button" style="flex:0 0 auto;padding:5px 9px;">恢复默认6张</button>
     </div>
 
     <div class="share-box">
@@ -982,6 +1010,17 @@ function drawTreeDetails(time) {
     return c;
   }
 
+  const GALLERY_LIBRARY = [
+    { id: 'dog1', title: '花丛小金毛', sub: 'Golden Memory · 01', src: './assets/dog1.jpg' },
+    { id: 'dog2', title: '元气小金毛', sub: 'Golden Memory · 02', src: './assets/dog2.jpg' },
+    { id: 'dog3', title: '阳光小金毛', sub: 'Golden Memory · 03', src: './assets/dog3.jpg' },
+    { id: 'dog4', title: '暖心大金毛', sub: 'Golden Memory · 04', src: './assets/dog4.jpg' },
+    { id: 'dog5', title: '雏菊小金毛', sub: 'Golden Memory · 05', src: './assets/dog5.jpg' },
+    { id: 'dog6', title: '乖巧大金毛', sub: 'Golden Memory · 06', src: './assets/dog6.jpg' }
+  ];
+  const DEFAULT_GALLERY_IDS = GALLERY_LIBRARY.map(g => g.id);
+  const DEFAULT_AVATAR_ASSET = 'dog3';
+
   const DEFAULT_MEMORIES = [
     { title: '雪夜暖屋', sub: 'Winter Cabin · 01' },
     { title: '冬日街角', sub: 'Festive Street · 02' },
@@ -991,7 +1030,10 @@ function drawTreeDetails(time) {
     { title: '平安夜星光', sub: 'Silent Night · 06' }
   ];
 
+  let selectedGalleryIds = [...DEFAULT_GALLERY_IDS];
+
   function initDefaultMemories() {
+    selectedGalleryIds = null;
     memoryCards = DEFAULT_MEMORIES.map((m, idx) => {
       const c = paintMemoryScene(idx);
       const ang = (idx / DEFAULT_MEMORIES.length) * Math.PI * 2;
@@ -1010,7 +1052,35 @@ function drawTreeDetails(time) {
       };
     });
   }
-  initDefaultMemories();
+
+  function loadGalleryMemories(ids) {
+    const items = (ids || []).map(id => GALLERY_LIBRARY.find(g => g.id === id)).filter(Boolean);
+    if (!items.length) {
+      initDefaultMemories();
+      return;
+    }
+    selectedGalleryIds = items.map(it => it.id);
+    memoryCards = items.map((item, idx) => {
+      const img = new Image();
+      img.src = item.src;
+      const ang = (idx / items.length) * Math.PI * 2;
+      return {
+        id: item.id,
+        title: item.title,
+        sub: `Memory · 0${idx + 1}`,
+        img,
+        src: item.src,
+        angle: ang,
+        treeR: 186 + (idx % 2) * 28,
+        treeY: -78 + (idx % 3) * 78,
+        galaxyR: 195 + (idx % 3) * 58,
+        galaxyY: -105 + idx * 42,
+        tilt: (idx % 2 === 0 ? -1 : 1) * (0.05 + (idx % 3) * 0.03),
+        bobPhase: idx * 1.15
+      };
+    });
+  }
+  loadGalleryMemories(DEFAULT_GALLERY_IDS);
 
   const TREE_TOP = -215, TREE_BASE = 185, TREE_H = TREE_BASE - TREE_TOP, MAX_R = 172;
   const GIFT_SURPRISES = [
@@ -1835,7 +1905,7 @@ function drawTreeDetails(time) {
 
   let isGiftMode = false;
   let isPreviewingGift = false;
-  let avatarState = { type: 'emoji', value: DEFAULTS.avatarEmoji };
+  let avatarState = { type: 'asset', value: DEFAULT_AVATAR_ASSET };
   let toastTimer = null;
 
   function showToast(msg, duration = 2600) {
@@ -1855,7 +1925,18 @@ function drawTreeDetails(time) {
   }
 
   function renderAvatar() {
-    if (avatarState.type === 'image' && avatarState.value) {
+    if (avatarState.type === 'asset' && avatarState.value) {
+      const item = GALLERY_LIBRARY.find(g => g.id === avatarState.value) || GALLERY_LIBRARY[0];
+      avatarDisplay.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = item.src;
+      img.alt = item.title;
+      avatarDisplay.appendChild(img);
+      avatarRow.querySelectorAll('.emoji-opt').forEach(el => {
+        el.classList.toggle('active', el.dataset.asset === item.id);
+      });
+      avatarMeta.classList.remove('show');
+    } else if (avatarState.type === 'image' && avatarState.value) {
       avatarDisplay.innerHTML = '';
       const img = document.createElement('img');
       img.src = avatarState.value;
@@ -1901,8 +1982,15 @@ function drawTreeDetails(time) {
     if (currentBg.id !== BACKGROUNDS[0].id) cfg.bg = currentBg.id;
     if (avatarState.type === 'image' && avatarState.value) {
       cfg.ai = avatarState.value;
-    } else if (avatarState.value && avatarState.value !== DEFAULTS.avatarEmoji) {
+    } else if (avatarState.type === 'asset' && avatarState.value) {
+      if (avatarState.value !== DEFAULT_AVATAR_ASSET) cfg.aa = avatarState.value;
+    } else if (avatarState.value) {
       cfg.ae = avatarState.value;
+    }
+    if (selectedGalleryIds === null) {
+      cfg.p = 'art';
+    } else if (selectedGalleryIds.join(',') !== DEFAULT_GALLERY_IDS.join(',')) {
+      cfg.p = selectedGalleryIds;
     }
     if (lightMode !== 0) cfg.lm = lightMode;
     if (!santaLoop) cfg.sl = 0;
@@ -2240,12 +2328,67 @@ function drawTreeDetails(time) {
     });
     e.target.value = '';
   });
+  const galleryPickerEl = document.getElementById('galleryPicker');
+  function renderGalleryPicker() {
+    galleryPickerEl.innerHTML = '';
+    GALLERY_LIBRARY.forEach(item => {
+      const idx = Array.isArray(selectedGalleryIds) ? selectedGalleryIds.indexOf(item.id) : -1;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'gallery-tile' + (idx >= 0 ? ' selected' : '');
+      btn.title = item.title;
+      btn.innerHTML = `<img src="${item.src}" alt="${item.title}" loading="lazy" /><span class="gallery-badge">${idx >= 0 ? idx + 1 : ''}</span><span class="gallery-tile-label">${item.title}</span>`;
+      btn.addEventListener('click', () => {
+        const cur = Array.isArray(selectedGalleryIds) ? [...selectedGalleryIds] : [];
+        const pos = cur.indexOf(item.id);
+        if (pos >= 0) {
+          if (cur.length <= 1) {
+            showToast('至少保留 1 张照片，或点「圣诞插画」切换');
+            return;
+          }
+          cur.splice(pos, 1);
+        } else {
+          cur.push(item.id);
+        }
+        loadGalleryMemories(cur);
+        renderGalleryPicker();
+        saveDraft();
+      });
+      galleryPickerEl.appendChild(btn);
+    });
+  }
+  renderGalleryPicker();
+
+  document.getElementById('memorySelectAll').addEventListener('click', () => {
+    loadGalleryMemories(DEFAULT_GALLERY_IDS);
+    renderGalleryPicker();
+    saveDraft();
+    showToast(`✅ 已放入全部 ${DEFAULT_GALLERY_IDS.length} 张图库照片`);
+  });
   document.getElementById('memoryReset').addEventListener('click', () => {
     initDefaultMemories();
-    showToast('↺ 已恢复 6 张默认圣诞插画照片');
+    renderGalleryPicker();
+    saveDraft();
+    showToast('🎄 已切换为 6 张圣诞手绘插画');
   });
 
-  avatarRow.querySelectorAll('.emoji-opt').forEach(btn => {
+  // Add built-in library photo thumbnails as circular avatar options (short URL friendly!)
+  const firstEmojiBtn = avatarRow.querySelector('.emoji-opt');
+  GALLERY_LIBRARY.forEach(item => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'emoji-opt asset-avatar-opt';
+    b.dataset.asset = item.id;
+    b.title = item.title;
+    b.innerHTML = `<img src="${item.src}" alt="${item.title}" />`;
+    b.addEventListener('click', () => {
+      avatarState = { type: 'asset', value: item.id };
+      renderAvatar(); saveDraft();
+    });
+    avatarRow.insertBefore(b, firstEmojiBtn);
+  });
+
+  avatarRow.querySelectorAll('.emoji-opt:not(.asset-avatar-opt)').forEach(btn => {
     btn.addEventListener('click', () => {
       avatarState = { type: 'emoji', value: btn.dataset.emoji };
       renderAvatar(); saveDraft();
@@ -2257,7 +2400,7 @@ function drawTreeDetails(time) {
       const dataUrl = await compressAvatarFile(file);
       avatarState = { type: 'image', value: dataUrl };
       renderAvatar(); saveDraft();
-      showToast('✅ 头像已设置并压缩，复制链接即可一起发送');
+      showToast('✅ 头像已设置并压缩');
     } catch (_) {
       showToast('⚠️ 图片读取失败，请换一张照片试试');
     } finally {
@@ -2265,9 +2408,10 @@ function drawTreeDetails(time) {
     }
   });
   avatarClear.addEventListener('click', () => {
-    avatarState = { type: 'emoji', value: DEFAULTS.avatarEmoji };
+    avatarState = { type: 'asset', value: DEFAULT_AVATAR_ASSET };
     renderAvatar(); saveDraft();
   });
+  renderAvatar();
 
   const LIGHT_LABELS = ['💡 暖灯呼吸', '✨ 流光波浪', '🕯️ 温馨常亮'];
   const btnLights = document.getElementById('btnLights');
@@ -2345,12 +2489,23 @@ function drawTreeDetails(time) {
 
     if (typeof cfg.ai === 'string' && cfg.ai.startsWith('data:image/')) {
       avatarState = { type: 'image', value: cfg.ai };
+    } else if (typeof cfg.aa === 'string' && GALLERY_LIBRARY.some(g => g.id === cfg.aa)) {
+      avatarState = { type: 'asset', value: cfg.aa };
     } else if (typeof cfg.ae === 'string' && cfg.ae) {
       avatarState = { type: 'emoji', value: cfg.ae };
     } else {
-      avatarState = { type: 'emoji', value: DEFAULTS.avatarEmoji };
+      avatarState = { type: 'asset', value: DEFAULT_AVATAR_ASSET };
     }
     renderAvatar();
+
+    if (cfg.p === 'art') {
+      initDefaultMemories();
+    } else if (Array.isArray(cfg.p) && cfg.p.length > 0) {
+      loadGalleryMemories(cfg.p);
+    } else {
+      loadGalleryMemories(DEFAULT_GALLERY_IDS);
+    }
+    renderGalleryPicker();
 
     lightMode = (typeof cfg.lm === 'number' && cfg.lm >= 0 && cfg.lm <= 2) ? cfg.lm : 0;
     btnLights.textContent = LIGHT_LABELS[lightMode];
@@ -2397,10 +2552,11 @@ function drawTreeDetails(time) {
     const body = clone.querySelector('body');
     if (body) body.classList.remove('gift-mode');
 
-    ['themeSwatches', 'bgPills', 'qualityPills'].forEach(id => {
+    ['themeSwatches', 'bgPills', 'qualityPills', 'galleryPicker'].forEach(id => {
       const el = clone.querySelector('#' + id);
       if (el) el.innerHTML = '';
     });
+    clone.querySelectorAll('.asset-avatar-opt').forEach(el => el.remove());
     const codeEl = clone.querySelector('#codeOverlay');
     if (codeEl) { codeEl.textContent = ''; codeEl.classList.remove('faded'); }
     const greetEl = clone.querySelector('#heroGreeting');
@@ -2463,7 +2619,7 @@ function drawTreeDetails(time) {
 
   document.getElementById('btnResetCustom').addEventListener('click', () => {
     try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
-    applyConfig({ n: DEFAULTS.name, m: DEFAULTS.blessing, t: DEFAULTS.title, th: THEMES[0].id, bg: BACKGROUNDS[0].id, ae: DEFAULTS.avatarEmoji }, true);
+    applyConfig({ n: DEFAULTS.name, m: DEFAULTS.blessing, t: DEFAULTS.title, th: THEMES[0].id, bg: BACKGROUNDS[0].id, aa: DEFAULT_AVATAR_ASSET, p: DEFAULT_GALLERY_IDS }, true);
     shareLinkWrap.classList.remove('show');
     showToast('↺ 已恢复默认设置');
   });
