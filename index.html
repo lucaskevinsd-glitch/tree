@@ -1877,7 +1877,7 @@ function drawTreeDetails(time) {
 
   // --- UI Controls & Customizable Gift Sharing ---
   const DEFAULT_SHARE_BASE = 'https://lucaskevinsd-glitch.github.io/tree/';
-  const DRAFT_KEY = 'aurora_christmas_tree_draft_v1';
+  const DRAFT_KEY = 'aurora_christmas_tree_draft_v2';
   const DEFAULTS = {
     title: 'Merry Christmas',
     name: '圣诞快乐',
@@ -1973,9 +1973,9 @@ function drawTreeDetails(time) {
 
   function collectConfig() {
     const cfg = {
-      n: (nameInput.value || DEFAULTS.name).trim() || DEFAULTS.name,
-      m: blessingInput.value
+      n: (nameInput.value || DEFAULTS.name).trim() || DEFAULTS.name
     };
+    if (blessingInput.value !== DEFAULTS.blessing) cfg.m = blessingInput.value;
     const t = (titleInput.value || DEFAULTS.title).trim() || DEFAULTS.title;
     if (t !== DEFAULTS.title) cfg.t = t;
     if (currentTheme.id !== THEMES[0].id) cfg.th = currentTheme.id;
