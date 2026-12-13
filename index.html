@@ -217,6 +217,14 @@
   }
   .share-primary-btn:hover { filter: brightness(1.08); }
   .share-primary-btn:active { transform: scale(0.98); }
+  .share-primary-btn:disabled { opacity: 0.72; cursor: wait; }
+  .share-file-btn {
+    width: 100%; margin-top: 7px; padding: 8px 12px; border-radius: 9px;
+    border: 1px solid rgba(125, 211, 252, 0.34); background: rgba(56, 189, 248, 0.14);
+    color: #e0f2fe; font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .share-file-btn:hover { background: rgba(56, 189, 248, 0.24); }
   .share-sub-row {
     display: flex; gap: 6px; margin-top: 7px;
   }
@@ -230,11 +238,20 @@
     display: none; margin-top: 8px;
   }
   .share-link-wrap.show { display: block; }
-  .share-link-input {
-    width: 100%; padding: 6px 8px; border-radius: 7px;
-    border: 1px solid rgba(125, 211, 252, 0.35); background: rgba(15, 23, 42, 0.85);
-    color: #bae6fd; font-size: 11px; outline: none;
+  .share-link-row {
+    display: flex; gap: 5px; align-items: center;
   }
+  .share-link-input {
+    flex: 1; min-width: 0; padding: 6px 8px; border-radius: 7px;
+    border: 1px solid rgba(125, 211, 252, 0.35); background: rgba(15, 23, 42, 0.85);
+    color: #bae6fd; font-size: 11.5px; outline: none;
+  }
+  .share-copy-mini {
+    flex-shrink: 0; padding: 6px 10px; border-radius: 7px; border: none;
+    background: rgba(16, 185, 129, 0.85); color: #ffffff;
+    font-size: 11.5px; font-weight: 600; cursor: pointer;
+  }
+  .share-copy-mini:hover { background: rgba(16, 185, 129, 1); }
   .share-link-tip {
     margin-top: 4px; font-size: 10.5px; color: #94a3b8; line-height: 1.4;
   }
@@ -345,14 +362,18 @@
     </div>
 
     <div class="share-box">
-      <button class="share-primary-btn" id="btnCopyGiftLink" type="button">🎁 复制专属链接发送给TA</button>
+      <button class="share-primary-btn" id="btnCopyGiftLink" type="button">🔗 生成简短链接发微信</button>
+      <button class="share-file-btn" id="btnExportFile" type="button">📄 导出专属小文件 (.html)</button>
       <div class="share-sub-row">
         <button class="share-sub-btn" id="btnPreviewGift" type="button">👀 预览对方视角</button>
         <button class="share-sub-btn" id="btnResetCustom" type="button">↺ 恢复默认</button>
       </div>
       <div class="share-link-wrap" id="shareLinkWrap">
-        <input class="share-link-input" id="shareLinkInput" type="text" readonly />
-        <div class="share-link-tip" id="shareLinkTip">直接粘贴发给微信好友，对方点开即看你定制好的专属圣诞树（已隐藏定制面板）。</div>
+        <div class="share-link-row">
+          <input class="share-link-input" id="shareLinkInput" type="text" readonly />
+          <button class="share-copy-mini" id="btnCopyManual" type="button">复制</button>
+        </div>
+        <div class="share-link-tip" id="shareLinkTip">直接粘贴发给微信好友，对方点开即看你定制好的专属圣诞树。</div>
       </div>
     </div>
   </div>
@@ -371,6 +392,7 @@
   </div>
 </div>
 
+<script id="gift-config-data" type="application/json">{}</script>
 <script>
 (() => {
   const canvas = document.getElementById('scene');
@@ -1681,28 +1703,136 @@ function drawTreeDetails(time) {
     if (rebuild && needRebuild) buildScene();
   }
 
+  const btnCopyGiftLink = document.getElementById('btnCopyGiftLink');
+  const btnCopyManual = document.getElementById('btnCopyManual');
+  const shortUrlCache = new Map();
+
+  async function shortenUrl(longUrl) {
+    if (shortUrlCache.has(longUrl)) return shortUrlCache.get(longUrl);
+    const endpoints = [
+      `https://is.gd/create.php?format=json&url=${encodeURIComponent(longUrl)}`,
+      `https://v.gd/create.php?format=json&url=${encodeURIComponent(longUrl)}`
+    ];
+    for (const ep of endpoints) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 6500);
+      try {
+        const res = await fetch(ep, { signal: ctrl.signal });
+        clearTimeout(timer);
+        if (!res.ok) continue;
+        const data = await res.json();
+        if (data && typeof data.shorturl === 'string' && data.shorturl.startsWith('http')) {
+          shortUrlCache.set(longUrl, data.shorturl);
+          return data.shorturl;
+        }
+      } catch (_) {
+        clearTimeout(timer);
+      }
+    }
+    return null;
+  }
+
   async function handleGenerateShareLink() {
-    const url = buildGiftUrl();
-    shareLinkInput.value = url;
+    const longUrl = buildGiftUrl();
+    const cached = shortUrlCache.get(longUrl);
+    if (cached) {
+      shareLinkInput.value = cached;
+      shareLinkWrap.classList.add('show');
+      const copied = await copyTextReliable(cached);
+      shareLinkTip.textContent = copied
+        ? '✅ 简短链接已复制！直接粘贴发给微信好友即可。'
+        : '点右侧「复制」按钮即可复制短链发给微信好友。';
+      showToast(copied ? '✅ 简短链接已复制！直接发微信即可' : '📋 请点右侧「复制」按钮复制短链');
+      return;
+    }
+
+    btnCopyGiftLink.disabled = true;
+    btnCopyGiftLink.textContent = '⏳ 正在生成简短链接...';
+    let finalUrl = longUrl;
+    let isShort = false;
+    try {
+      const shortUrl = await shortenUrl(longUrl);
+      if (shortUrl) {
+        finalUrl = shortUrl;
+        isShort = true;
+      }
+    } finally {
+      btnCopyGiftLink.disabled = false;
+      btnCopyGiftLink.textContent = '🔗 生成简短链接发微信';
+    }
+
+    shareLinkInput.value = finalUrl;
     shareLinkWrap.classList.add('show');
-    const copied = await copyTextReliable(url);
+    const copied = await copyTextReliable(finalUrl);
     if (copied) {
-      shareLinkTip.textContent = '✅ 已复制到剪贴板！直接粘贴发给微信好友，对方点开即看你定制好的专属版本。';
-      showToast('✅ 专属链接已复制！直接发给微信好友即可');
+      shareLinkTip.textContent = isShort
+        ? '✅ 简短链接已复制！直接粘贴发给微信好友，对方点开即看你的专属定制版。'
+        : '短链服务暂不可用，已为你复制完整专属链接。';
+      showToast(isShort ? '✅ 简短链接已复制！直接发给微信好友即可' : '✅ 专属链接已复制（短链服务暂不可用）');
     } else {
-      shareLinkTip.textContent = '请全选上方链接复制发给好友，对方点开即看你的专属定制版。';
+      shareLinkTip.textContent = isShort
+        ? '✅ 简短链接已生成！点右侧「复制」按钮后发给微信好友。'
+        : '请点右侧「复制」按钮复制链接发给好友。';
       shareLinkInput.focus();
       shareLinkInput.select();
-      showToast('📋 专属链接已生成，请复制框内链接发送');
+      showToast(isShort ? '✅ 简短链接已生成，点右侧「复制」即可' : '📋 链接已生成，点右侧「复制」即可');
     }
   }
 
-  document.getElementById('btnCopyGiftLink').addEventListener('click', handleGenerateShareLink);
+  function exportStandaloneHtml() {
+    const cfg = collectConfig();
+    const clone = document.documentElement.cloneNode(true);
+    const body = clone.querySelector('body');
+    if (body) body.classList.remove('gift-mode');
+
+    ['themeSwatches', 'bgPills', 'qualityPills'].forEach(id => {
+      const el = clone.querySelector('#' + id);
+      if (el) el.innerHTML = '';
+    });
+    const codeEl = clone.querySelector('#codeOverlay');
+    if (codeEl) { codeEl.textContent = ''; codeEl.classList.remove('faded'); }
+    const greetEl = clone.querySelector('#heroGreeting');
+    if (greetEl) greetEl.classList.remove('visible');
+    const drEl = clone.querySelector('#drawer');
+    if (drEl) drEl.classList.add('hidden');
+    ['shareLinkWrap', 'toastBanner', 'exitPreviewBtn', 'avatarMeta'].forEach(id => {
+      const el = clone.querySelector('#' + id);
+      if (el) el.classList.remove('show');
+    });
+    const slInput = clone.querySelector('#shareLinkInput');
+    if (slInput) slInput.setAttribute('value', '');
+
+    const cfgScript = clone.querySelector('#gift-config-data');
+    if (cfgScript) {
+      cfgScript.textContent = JSON.stringify(cfg).replace(/</g, '\\u003c');
+    }
+
+    const htmlText = '<!DOCTYPE html>\n' + clone.outerHTML;
+    const blob = new Blob([htmlText], { type: 'text/html;charset=utf-8' });
+    const safeName = (cfg.n || '圣诞树').replace(/[\\/:*?"<>|\s]+/g, '_').slice(0, 18);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `圣诞树-${safeName}.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    showToast(`📄 已导出专属小文件：圣诞树-${safeName}.html`);
+  }
+
+  btnCopyGiftLink.addEventListener('click', handleGenerateShareLink);
+  document.getElementById('btnExportFile').addEventListener('click', exportStandaloneHtml);
   document.getElementById('btnShareQuick').addEventListener('click', async () => {
     drawer.classList.remove('hidden');
     await handleGenerateShareLink();
   });
   shareLinkInput.addEventListener('click', () => shareLinkInput.select());
+  btnCopyManual.addEventListener('click', async () => {
+    const val = shareLinkInput.value;
+    if (!val) return;
+    const ok = await copyTextReliable(val);
+    showToast(ok ? '✅ 已复制到剪贴板！' : '请长按输入框全选复制');
+  });
 
   document.getElementById('btnPreviewGift').addEventListener('click', () => {
     isPreviewingGift = true;
@@ -1727,6 +1857,20 @@ function drawTreeDetails(time) {
   });
 
   function loadInitialState() {
+    const embeddedEl = document.getElementById('gift-config-data');
+    if (embeddedEl && embeddedEl.textContent.trim().length > 2) {
+      try {
+        const cfg = JSON.parse(embeddedEl.textContent);
+        if (cfg && typeof cfg === 'object' && Object.keys(cfg).length > 0) {
+          isGiftMode = true;
+          document.body.classList.add('gift-mode');
+          drawer.classList.add('hidden');
+          applyConfig(cfg, true);
+          return;
+        }
+      } catch (_) {}
+    }
+
     const hash = window.location.hash || '';
     const match = hash.match(/[#&]g=([^&]+)/);
     if (match && match[1]) {
