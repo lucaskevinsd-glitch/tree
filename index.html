@@ -510,6 +510,7 @@
   <div class="hint" id="hint">拖拽 360° 旋转 · 点击照片卡/礼盒拆惊喜 · 试试「记忆星环」🌌</div>
 
   <div class="quick-bar">
+    <button class="q-btn active" id="btnAutoShow">🎬 自动展演</button>
     <button class="q-btn" id="btnGalaxy">🌌 记忆星环</button>
     <button class="q-btn" id="btnBlessing">💌 贺卡祝福</button>
     <button class="q-btn active" id="btnLights">💡 暖灯呼吸</button>
@@ -1419,6 +1420,9 @@ function drawTreeDetails(time) {
           setTimeout(() => spawnFirework(W * 0.62, H * 0.14), 640);
         }
       }
+      if (introClock >= 1 && typeof onIntroFinished === 'function') {
+        onIntroFinished();
+      }
     }
 
     // Smoothly morph between Christmas Tree (0) and Memory Galaxy Star-Ring (1)!
@@ -1726,6 +1730,7 @@ function drawTreeDetails(time) {
       for (let i = projectedCards.length - 1; i >= 0; i--) {
         const c = projectedCards[i];
         if (Math.abs(mx - c.sx) <= c.w * 0.58 && Math.abs(my - c.sy) <= c.h * 0.58) {
+          stopVideoChoreography();
           openMemoryModal(c.idx);
           playBell(783.99);
           return;
@@ -2001,7 +2006,11 @@ function drawTreeDetails(time) {
     });
   }
 
-  document.getElementById('panelToggle').addEventListener('click', () => { unlockAudio(); drawer.classList.toggle('hidden'); });
+  document.getElementById('panelToggle').addEventListener('click', () => {
+    unlockAudio();
+    drawer.classList.toggle('hidden');
+    if (!drawer.classList.contains('hidden')) stopVideoChoreography();
+  });
 
   const swatchEl = document.getElementById('themeSwatches');
   THEMES.forEach((t, idx) => {
@@ -2077,10 +2086,10 @@ function drawTreeDetails(time) {
   function closeMemoryModal() {
     memoryModal.classList.remove('show');
   }
-  document.getElementById('polaroidClose').addEventListener('click', closeMemoryModal);
-  document.getElementById('polaroidPrev').addEventListener('click', () => { activeMemoryIdx--; renderMemoryModal(); playBell(659.25); });
-  document.getElementById('polaroidNext').addEventListener('click', () => { activeMemoryIdx++; renderMemoryModal(); playBell(783.99); });
-  memoryModal.addEventListener('click', (e) => { if (e.target === memoryModal) closeMemoryModal(); });
+  document.getElementById('polaroidClose').addEventListener('click', () => { stopVideoChoreography(); closeMemoryModal(); });
+  document.getElementById('polaroidPrev').addEventListener('click', () => { stopVideoChoreography(); activeMemoryIdx--; renderMemoryModal(); playBell(659.25); });
+  document.getElementById('polaroidNext').addEventListener('click', () => { stopVideoChoreography(); activeMemoryIdx++; renderMemoryModal(); playBell(783.99); });
+  memoryModal.addEventListener('click', (e) => { if (e.target === memoryModal) { stopVideoChoreography(); closeMemoryModal(); } });
 
   function setGalaxyMode(on) {
     galaxyMode = !!on;
@@ -2102,9 +2111,91 @@ function drawTreeDetails(time) {
       playBell(659.25);
     }
   }
-  btnGalaxy.addEventListener('click', () => { unlockAudio(); setGalaxyMode(!galaxyMode); });
-  btnBlessing.addEventListener('click', () => { unlockAudio(); setBlessingCardMode(!blessingCardMode); });
-  blessingOverlay.addEventListener('click', () => setBlessingCardMode(false));
+
+  // Video-Order Auto Choreography:
+  // 1. Full Tree -> 2. Burst into Memory Galaxy -> 3. Zoom Photo 1 -> 4. Zoom Photo 2 -> 5. Gather Back to Tree -> 6. Blessing Card -> 7. Finale Tree
+  const btnAutoShow = document.getElementById('btnAutoShow');
+  let autoShowTimers = [];
+  let autoShowActive = true;
+
+  function clearAutoShowTimers() {
+    for (const id of autoShowTimers) clearTimeout(id);
+    autoShowTimers.length = 0;
+  }
+
+  function stopVideoChoreography() {
+    clearAutoShowTimers();
+    autoShowActive = false;
+    btnAutoShow.classList.remove('active');
+  }
+
+  function startVideoChoreography() {
+    clearAutoShowTimers();
+    autoShowActive = true;
+    btnAutoShow.classList.add('active');
+    if (introClock < 1) introClock = 1;
+    closeMemoryModal();
+    setBlessingCardMode(false);
+    setGalaxyMode(false);
+
+    const scheduleStep = (ms, fn) => {
+      autoShowTimers.push(setTimeout(() => {
+        if (!autoShowActive || !drawer.classList.contains('hidden')) return;
+        fn();
+      }, ms));
+    };
+
+    // 0.0s - 2.2s: Showcase full rotating Christmas Tree with orbiting Polaroid cards
+    // 2.2s: Explode into swirling 3D Memory Galaxy Star-Ring!
+    scheduleStep(2200, () => setGalaxyMode(true));
+    // 5.2s: Zoom Polaroid Card #1 (雪夜暖屋 / 1st photo)
+    scheduleStep(5200, () => {
+      if (memoryCards.length > 0) { openMemoryModal(0); playBell(783.99); }
+    });
+    // 7.8s: Close Card #1 back to swirling Galaxy
+    scheduleStep(7800, () => closeMemoryModal());
+    // 8.9s: Zoom Polaroid Card #2 (冬日街角 / 2nd photo)
+    scheduleStep(8900, () => {
+      if (memoryCards.length > 1) { openMemoryModal(1); playBell(880); }
+    });
+    // 11.5s: Close Card #2 back to Galaxy
+    scheduleStep(11500, () => closeMemoryModal());
+    // 12.5s: Smoothly gather back into the lush 3D Christmas Tree!
+    scheduleStep(12500, () => setGalaxyMode(false));
+    // 14.8s: Cinematic Blessing Card Overlay ("May your Christmas be filled with joy...")
+    scheduleStep(14800, () => setBlessingCardMode(true));
+    // 18.8s: Return smoothly to the glowing 3D Christmas Tree finale + fireworks!
+    scheduleStep(18800, () => {
+      setBlessingCardMode(false);
+      if (autoFireworks) {
+        spawnFirework(W * 0.65, H * 0.22);
+        setTimeout(() => spawnFirework(W * 0.35, H * 0.20), 280);
+      }
+      autoShowActive = false;
+      btnAutoShow.classList.remove('active');
+    });
+  }
+
+  function onIntroFinished() {
+    if (autoShowActive && drawer.classList.contains('hidden')) {
+      startVideoChoreography();
+    }
+  }
+
+  btnAutoShow.addEventListener('click', () => {
+    unlockAudio();
+    if (autoShowActive) {
+      stopVideoChoreography();
+      showToast('已暂停自动展演，可自由互动');
+    } else {
+      drawer.classList.add('hidden');
+      startVideoChoreography();
+      showToast('🎬 开始按视频顺序自动展演');
+    }
+  });
+  btnGalaxy.addEventListener('click', () => { unlockAudio(); stopVideoChoreography(); setGalaxyMode(!galaxyMode); });
+  btnBlessing.addEventListener('click', () => { unlockAudio(); stopVideoChoreography(); setBlessingCardMode(!blessingCardMode); });
+  blessingOverlay.addEventListener('click', () => { stopVideoChoreography(); setBlessingCardMode(false); });
 
   document.getElementById('memoryUpload').addEventListener('change', (e) => {
     const files = Array.from(e.target.files || []).slice(0, 8);
@@ -2210,6 +2301,9 @@ function drawTreeDetails(time) {
   });
 
   document.getElementById('btnReplay').addEventListener('click', () => {
+    clearAutoShowTimers();
+    autoShowActive = true;
+    btnAutoShow.classList.add('active');
     setGalaxyMode(false);
     setBlessingCardMode(false);
     closeMemoryModal();
