@@ -3,6 +3,9 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<link rel="preload" as="image" href="./assets/dog3.jpg" />
+<link rel="preload" as="image" href="./assets/dog1.jpg" />
+<link rel="preload" as="image" href="./assets/dog2.jpg" />
 <title>极光星辰 3D 圣诞树 · Merry Christmas</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -648,40 +651,140 @@ function drawTreeDetails(time) {
 
   const spriteCache = new Map();
 
-  // Frosted Evergreen Pine Needle Sprig Sprite (adds lush realistic green tree body!)
-  function getPineSprig(baseHex, tipHex, frost) {
-    const key = `pine_${baseHex}_${tipHex}_${frost ? 1 : 0}`;
+  // Realistic Layered Drooping Conifer Bough Sprite (feathered triangular evergreen frond, NOT spiky balls!)
+  function getPineBough(baseHex, midHex, tipHex, frost) {
+    const key = `bough_${baseHex}_${midHex}_${tipHex}_${frost ? 1 : 0}`;
     if (spriteCache.has(key)) return spriteCache.get(key);
-    const S = 72;
+    const W0 = 96, H0 = 76;
+    const c = document.createElement('canvas'); c.width = W0; c.height = H0;
+    const g = c.getContext('2d');
+    const cx = W0 * 0.5, topY = 8, botY = H0 - 10;
+
+    // Soft sculpted triangular foliage silhouette (dark interior -> sunlit outer rim)
+    const bodyGrad = g.createLinearGradient(cx, topY, cx, botY);
+    bodyGrad.addColorStop(0, baseHex);
+    bodyGrad.addColorStop(0.55, midHex);
+    bodyGrad.addColorStop(1, tipHex);
+    g.fillStyle = bodyGrad;
+    g.beginPath();
+    g.moveTo(cx, topY);
+    g.quadraticCurveTo(cx + 22, topY + 20, W0 - 9, botY - 8);
+    g.quadraticCurveTo(cx + 22, botY + 6, cx, botY - 2);
+    g.quadraticCurveTo(cx - 22, botY + 6, 9, botY - 8);
+    g.quadraticCurveTo(cx - 22, topY + 20, cx, topY);
+    g.closePath();
+    g.fill();
+
+    // Layered downward-sweeping conifer needles for rich pine texture
+    g.lineCap = 'round';
+    for (let row = 0; row < 5; row++) {
+      const f = row / 4;
+      const ry = topY + 10 + f * (botY - topY - 14);
+      const halfSpan = 10 + f * 34;
+      const count = 7 + row * 2;
+      for (let j = 0; j < count; j++) {
+        const t = (j / (count - 1)) * 2 - 1; // -1..1
+        const sx = cx + t * halfSpan * 0.72;
+        const ex = cx + t * (halfSpan + 5);
+        const ey = ry + 11 + Math.abs(t) * 5;
+        g.strokeStyle = row >= 3 ? tipHex : (row >= 1 ? midHex : baseHex);
+        g.lineWidth = row >= 3 ? 2.4 : 2.8;
+        g.beginPath(); g.moveTo(sx, ry - 2); g.lineTo(ex, ey); g.stroke();
+      }
+    }
+
+    // Subtle snow/frost dusting along the lower scalloped edge
+    if (frost) {
+      const fg = g.createLinearGradient(cx, botY - 24, cx, botY + 4);
+      fg.addColorStop(0, 'rgba(240, 249, 255, 0)');
+      fg.addColorStop(0.6, 'rgba(224, 242, 254, 0.28)');
+      fg.addColorStop(1, 'rgba(255, 255, 255, 0.55)');
+      g.fillStyle = fg;
+      g.beginPath();
+      g.moveTo(14, botY - 10);
+      g.quadraticCurveTo(cx, botY - 18, W0 - 14, botY - 10);
+      g.quadraticCurveTo(cx, botY + 6, 14, botY - 10);
+      g.fill();
+    }
+    spriteCache.set(key, c);
+    return c;
+  }
+
+  // Intricate 6-Pointed Crystalline Snowflake Sprite (雪花片, inspired by video!)
+  function getSnowflakeSprite(style = 0) {
+    const key = `flake_${style}`;
+    if (spriteCache.has(key)) return spriteCache.get(key);
+    const S = 52;
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    const cx = S / 2, cy = S / 2, R = 20;
+    const col = style === 1 ? '#fef3c7' : (style === 2 ? '#e0f2fe' : '#ffffff');
+
+    const halo = g.createRadialGradient(cx, cy, 1, cx, cy, R * 1.15);
+    halo.addColorStop(0, style === 1 ? 'rgba(254,243,199,0.55)' : 'rgba(224,242,254,0.55)');
+    halo.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = halo; g.beginPath(); g.arc(cx, cy, R * 1.15, 0, Math.PI * 2); g.fill();
+
+    g.save(); g.translate(cx, cy);
+    g.strokeStyle = col; g.lineCap = 'round';
+    for (let i = 0; i < 6; i++) {
+      g.save(); g.rotate((i * Math.PI) / 3);
+      g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -R); g.stroke();
+      // Two pairs of crystalline side branches
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(0, -R * 0.45); g.lineTo(-5.5, -R * 0.68);
+      g.moveTo(0, -R * 0.45); g.lineTo(5.5, -R * 0.68);
+      g.moveTo(0, -R * 0.72); g.lineTo(-3.8, -R * 0.90);
+      g.moveTo(0, -R * 0.72); g.lineTo(3.8, -R * 0.90);
+      g.stroke();
+      g.restore();
+    }
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.arc(0, 0, 2.2, 0, Math.PI * 2); g.fill();
+    g.restore();
+    spriteCache.set(key, c);
+    return c;
+  }
+
+  // Gleaming 5-Pointed Golden Christmas Star Ornament (from video!)
+  function getGoldStarSprite() {
+    if (spriteCache.has('gold_star')) return spriteCache.get('gold_star');
+    const S = 44;
     const c = document.createElement('canvas'); c.width = c.height = S;
     const g = c.getContext('2d');
     const cx = S / 2, cy = S / 2;
-
-    const core = g.createRadialGradient(cx, cy + 2, 2, cx, cy + 2, 21);
-    core.addColorStop(0, baseHex);
-    core.addColorStop(0.65, baseHex + 'cc');
-    core.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = core; g.beginPath(); g.arc(cx, cy + 2, 21, 0, Math.PI * 2); g.fill();
-
-    g.lineCap = 'round';
-    for (let i = 0; i < 34; i++) {
-      const a = (i / 34) * Math.PI * 2 + ((i * 7) % 11) * 0.04;
-      const len = 14 + ((i * 13) % 14);
-      const x1 = cx + Math.cos(a) * 3, y1 = cy + Math.sin(a) * 3;
-      const x2 = cx + Math.cos(a) * len, y2 = cy + Math.sin(a) * len;
-      const grad = g.createLinearGradient(x1, y1, x2, y2);
-      grad.addColorStop(0, baseHex); grad.addColorStop(1, tipHex);
-      g.strokeStyle = grad; g.lineWidth = i % 3 === 0 ? 2.2 : 1.5;
-      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    const halo = g.createRadialGradient(cx, cy, 2, cx, cy, 20);
+    halo.addColorStop(0, 'rgba(254, 240, 138, 0.85)'); halo.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    g.fillStyle = halo; g.beginPath(); g.arc(cx, cy, 20, 0, Math.PI * 2); g.fill();
+    const grad = g.createLinearGradient(cx - 12, cy - 12, cx + 12, cy + 12);
+    grad.addColorStop(0, '#fffbeb'); grad.addColorStop(0.5, '#fde047'); grad.addColorStop(1, '#d97706');
+    g.fillStyle = grad;
+    g.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const r = i % 2 === 0 ? 12.5 : 5.5;
+      if (i === 0) g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      else g.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
     }
-    if (frost) {
-      const fg = g.createRadialGradient(cx, cy - 7, 1, cx, cy - 5, 16);
-      fg.addColorStop(0, 'rgba(224, 242, 254, 0.55)');
-      fg.addColorStop(0.6, 'rgba(186, 230, 253, 0.22)');
-      fg.addColorStop(1, 'rgba(186, 230, 253, 0)');
-      g.fillStyle = fg; g.beginPath(); g.ellipse(cx, cy - 7, 15, 8, 0, 0, Math.PI * 2); g.fill();
-    }
-    spriteCache.set(key, c);
+    g.closePath(); g.fill();
+    spriteCache.set('gold_star', c);
+    return c;
+  }
+
+  // Pre-baked soft warm halo behind Polaroid cards (eliminates expensive shadowBlur on mobile!)
+  function getPolaroidGlowSprite() {
+    if (spriteCache.has('polaroid_glow')) return spriteCache.get('polaroid_glow');
+    const S = 128;
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(S / 2, S / 2, 18, S / 2, S / 2, S / 2);
+    grad.addColorStop(0, 'rgba(253, 224, 71, 0.52)');
+    grad.addColorStop(0.55, 'rgba(251, 191, 36, 0.18)');
+    grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+    g.fillStyle = grad; g.fillRect(0, 0, S, S);
+    spriteCache.set('polaroid_glow', c);
     return c;
   }
 
@@ -837,12 +940,15 @@ function drawTreeDetails(time) {
   let nextAutoFwTime = 0.9;
   let treeCenterXRatio = 0.50;
 
+  let bgCache = null, bgCacheKey = '';
+
   function resize() {
     const rect = stage.getBoundingClientRect();
     W = rect.width; H = rect.height;
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    DPR = Math.min(window.devicePixelRatio || 1, W <= 768 ? 1.5 : 2);
     canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    bgCacheKey = '';
   }
   window.addEventListener('resize', resize);
   resize();
@@ -851,7 +957,7 @@ function drawTreeDetails(time) {
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
   let dustParticles = [], pineFoliage = [], ribbonPoints = [], baseRingPoints = [], ornaments = [], baseGifts = [];
-  let snowParticles = [], bgStars = [], fireworks = [], floatingToasts = [], projectedGifts = [];
+  let snowParticles = [], bokehOrbs = [], bgStars = [], fireworks = [], floatingToasts = [], projectedGifts = [];
   let memoryCards = [], projectedCards = [], activeMemoryIdx = 0;
   let santaSleigh = { active: true, x: -120, y: 82, speed: 1.3, cooldown: 0 };
 
@@ -1090,48 +1196,63 @@ function drawTreeDetails(time) {
 
   function buildScene() {
     dustParticles = []; pineFoliage = []; ribbonPoints = []; baseRingPoints = []; ornaments = []; baseGifts = [];
-    snowParticles = []; bgStars = [];
+    snowParticles = []; bokehOrbs = []; bgStars = [];
 
-    // 0. Subtle Real Cedar Trunk & Layered Evergreen Spruce Boughs (so it unmistakably looks like a lush green Christmas tree!)
-    for (let y = TREE_BASE + 12; y >= TREE_BASE - 50; y -= 12) {
-      pineFoliage.push({ type: 'trunk', x: 0, y, z: 0, radius: 14, h: 16, revealAt: 0.03 });
+    // 0. Real Cedar Trunk & Sculpted Layered Evergreen Conifer Boughs (authentic Christmas tree silhouette!)
+    for (let y = TREE_BASE + 12; y >= TREE_BASE - 54; y -= 13) {
+      pineFoliage.push({ type: 'trunk', x: 0, y, z: 0, radius: 13, h: 17, revealAt: 0.03 });
     }
-    const tiers = 14;
+    const tiers = 12;
     for (let ti = 0; ti < tiers; ti++) {
       const u = ti / (tiers - 1); // 0 at peak, 1 at base
-      const tierY = TREE_TOP + 22 + u * (TREE_H - 28);
-      const tierMaxR = 10 + Math.pow(u, 0.94) * (MAX_R * 0.93);
-      const branches = Math.max(5, Math.floor(5 + u * 9));
-      const phase = ti * 1.18;
-      for (let b = 0; b < branches; b++) {
-        const a = phase + (b / branches) * Math.PI * 2 + rand(-0.18, 0.18);
-        const bLen = tierMaxR * rand(0.84, 1.06);
-        const steps = 4;
-        for (let s = 0; s <= steps; s++) {
-          const f = s / steps;
-          const r = 4 + f * bLen;
-          const droop = Math.pow(f, 1.5) * (10 + u * 20) - Math.pow(f, 4) * 5;
-          const bx = Math.cos(a) * r + rand(-4, 4);
-          const bz = Math.sin(a) * r + rand(-4, 4);
-          const by = tierY + droop + rand(-3, 3);
-          const shadeIdx = Math.min(4, Math.floor(f * 3.6 + rand(0, 1.1)));
-          const tipIdx = Math.min(4, shadeIdx + 1);
-          const rev = Math.max(0.03, Math.min(0.68, 0.04 + (1 - u) * 0.62 + rand(-0.02, 0.02)));
-          const ga = a + rand(-0.6, 0.6), gr = rand(140, 340);
+      const tierY = TREE_TOP + 18 + u * (TREE_H - 24);
+      const tierMaxR = 8 + Math.pow(u, 0.92) * (MAX_R * 0.88);
+      const boughCount = Math.max(4, Math.floor(4 + u * 13));
+      const phase = ti * 0.92;
+      for (let b = 0; b < boughCount; b++) {
+        const a = phase + (b / boughCount) * Math.PI * 2 + rand(-0.14, 0.14);
+        const r = tierMaxR * rand(0.62, 0.96);
+        const bx = Math.cos(a) * r;
+        const bz = Math.sin(a) * r;
+        const by = tierY + u * 8 + rand(-3, 3);
+        const rev = Math.max(0.03, Math.min(0.68, 0.04 + (1 - u) * 0.62 + rand(-0.02, 0.02)));
+        const ga = a + rand(-0.6, 0.6), gr = rand(140, 340);
+        const boughW = (38 + u * 44) * rand(0.90, 1.12);
+        pineFoliage.push({
+          type: 'bough', x: bx, y: by, z: bz,
+          gx: Math.cos(ga) * gr, gy: rand(-145, 135), gz: Math.sin(ga) * gr,
+          w: boughW, h: boughW * 0.78,
+          baseColor: currentTheme.needles[0],
+          midColor: currentTheme.needles[Math.min(3, 1 + (ti % 2))],
+          tipColor: currentTheme.needles[Math.min(4, 3 + (b % 2))],
+          frost: b % 2 === 0,
+          revealAt: rev
+        });
+      }
+      // Inner lush core bough for solid fullness (no gaps!)
+      if (ti >= 1) {
+        const innerN = Math.max(3, Math.floor(3 + u * 6));
+        for (let k = 0; k < innerN; k++) {
+          const a = phase + 0.4 + (k / innerN) * Math.PI * 2;
+          const r = tierMaxR * 0.36;
+          const rev = Math.max(0.03, Math.min(0.68, 0.04 + (1 - u) * 0.62));
+          const boughW = 42 + u * 48;
           pineFoliage.push({
-            type: 'sprig', x: bx, y: by, z: bz,
-            gx: Math.cos(ga) * gr, gy: rand(-145, 135), gz: Math.sin(ga) * gr,
-            size: (20 + (1 - f * 0.25) * 14 + u * 9) * rand(0.86, 1.16),
-            baseColor: currentTheme.needles[shadeIdx],
-            tipColor: currentTheme.needles[tipIdx],
-            frost: f > 0.55,
+            type: 'bough', x: Math.cos(a) * r, y: tierY + 4, z: Math.sin(a) * r,
+            gx: Math.cos(a) * 180, gy: rand(-110, 110), gz: Math.sin(a) * 180,
+            w: boughW, h: boughW * 0.80,
+            baseColor: currentTheme.needles[0],
+            midColor: currentTheme.needles[1],
+            tipColor: currentTheme.needles[2],
+            frost: false,
             revealAt: rev
           });
         }
       }
     }
 
-    const N = currentQuality.dustCount;
+    const mobileFactor = W <= 768 ? 0.62 : 1;
+    const N = Math.floor(currentQuality.dustCount * mobileFactor);
     for (let i = 0; i < N; i++) {
       const u = Math.pow(Math.random(), 0.62);
       const y = TREE_TOP + u * TREE_H;
@@ -1156,7 +1277,7 @@ function drawTreeDetails(time) {
       });
     }
 
-    const ribbonSteps = 340, turns = 7.4;
+    const ribbonSteps = 300, turns = 7.4;
     for (let i = 0; i <= ribbonSteps; i++) {
       const p = i / ribbonSteps, u = 1 - p;
       const y = TREE_TOP + u * TREE_H;
@@ -1175,27 +1296,29 @@ function drawTreeDetails(time) {
       ribbonPoints.push({ x: Math.cos(angle) * r, y, z: Math.sin(angle) * r, gx, gy, gz, p });
     }
 
-    for (let i = 0; i <= 120; i++) {
-      const a = (i / 120) * Math.PI * 2;
+    for (let i = 0; i <= 100; i++) {
+      const a = (i / 100) * Math.PI * 2;
       const wave = 1 + 0.06 * Math.sin(a * 7) + 0.04 * Math.cos(a * 4);
       const r = MAX_R * 1.08 * wave;
       baseRingPoints.push({ x: Math.cos(a) * r, y: TREE_BASE + 8, z: Math.sin(a) * r });
     }
 
     const ornTypes = [
-      'redGold', 'white', 'ginger', 'bell', 'stocking', 'candy', 'bowRed', 'miniGift', 'bowGreen', 'redGold', 'white', 'bell'
+      'redGold', 'snowflake', 'goldStar', 'white', 'ginger', 'bell', 'stocking',
+      'candy', 'snowflake', 'bowRed', 'miniGift', 'goldStar', 'bowGreen', 'redGold'
     ];
-    for (let i = 0; i < 30; i++) {
-      const p = 0.04 + (i / 29) * 0.84, u = 1 - p;
+    for (let i = 0; i < 38; i++) {
+      const p = 0.04 + (i / 37) * 0.86, u = 1 - p;
       const angle = p * Math.PI * 2 * turns + rand(-0.35, 0.35);
       const r = Math.pow(u, 0.94) * MAX_R * 1.02 + 5;
       const y = TREE_TOP + u * TREE_H + rand(-3, 5);
-      const ga = angle + 1.2, gr = 155 + (i % 4) * 44;
+      const ga = angle + 1.2, gr = 145 + (i % 4) * 48;
       ornaments.push({
         kind: ornTypes[i % ornTypes.length],
         x: Math.cos(angle) * r, y, z: Math.sin(angle) * r,
-        gx: Math.cos(ga) * gr, gy: rand(-125, 115), gz: Math.sin(ga) * gr,
-        size: rand(19, 25),
+        gx: Math.cos(ga) * gr, gy: rand(-130, 120), gz: Math.sin(ga) * gr,
+        size: ornTypes[i % ornTypes.length] === 'snowflake' ? rand(20, 28) : rand(19, 25),
+        spinPhase: rand(0, Math.PI * 2),
         revealAt: 0.42 + p * 0.44
       });
     }
@@ -1211,20 +1334,45 @@ function drawTreeDetails(time) {
       const a = (i / 7) * Math.PI * 2 + 0.35;
       const dist = MAX_R * (0.94 + (i % 2) * 0.16);
       const w = rand(23, 32), h = rand(19, 26);
+      const gDist = 180 + (i % 3) * 44;
       baseGifts.push({
         x: Math.cos(a) * dist, y: TREE_BASE + 8 - h * 0.45, z: Math.sin(a) * dist,
+        gx: Math.cos(a + 0.6) * gDist, gy: -60 + (i % 4) * 48, gz: Math.sin(a + 0.6) * gDist,
         w, h, pal: giftPalettes[i % giftPalettes.length], bounce: 0,
         revealAt: 0.48 + (i / 7) * 0.18
       });
     }
 
-    for (let i = 0; i < currentQuality.snow; i++) {
+    const snowN = Math.floor(currentQuality.snow * (W <= 768 ? 0.72 : 1));
+    for (let i = 0; i < snowN; i++) {
+      const isFlake = i % 3 === 0; // ~33% real 6-pointed crystalline snowflakes!
       snowParticles.push({
         x: rand(-W * 0.75, W * 0.75), y: rand(-H * 0.6, H * 0.6), z: rand(-260, 320),
-        vy: rand(0.45, 1.35), vx: rand(-0.3, 0.3), size: rand(1.1, 3.0), wobble: Math.random() * Math.PI * 2
+        vy: isFlake ? rand(0.38, 0.95) : rand(0.45, 1.35),
+        vx: rand(-0.28, 0.28),
+        size: isFlake ? rand(10, 20) : rand(1.1, 2.8),
+        wobble: Math.random() * Math.PI * 2,
+        isFlake,
+        flakeStyle: i % 3,
+        rot: rand(0, Math.PI * 2),
+        rotSpeed: rand(-0.022, 0.022)
       });
     }
-    for (let i = 0; i < 150; i++) {
+
+    // Soft warm floating bokeh light orbs (dreamy cinematic atmosphere from video!)
+    const bokehColors = ['#fef08a', '#fbbf24', '#6ee7b7', '#bae6fd'];
+    for (let i = 0; i < 22; i++) {
+      bokehOrbs.push({
+        x: Math.random(), y: Math.random(),
+        r: rand(12, 34),
+        vy: rand(0.00018, 0.00055),
+        phase: rand(0, Math.PI * 2),
+        color: bokehColors[i % bokehColors.length],
+        alpha: rand(0.06, 0.16)
+      });
+    }
+
+    for (let i = 0; i < 120; i++) {
       bgStars.push({ x: Math.random(), y: Math.random() * 0.64, r: rand(0.5, 1.5), phase: Math.random() * Math.PI * 2, speed: rand(0.6, 2.2) });
     }
   }
@@ -1263,52 +1411,102 @@ function drawTreeDetails(time) {
     return { sx: cx + x1 * persp, sy: cy + y2 * persp, scale: persp, depth: z2 };
   }
 
+  function ensureBgCache() {
+    const key = `${W}x${H}_${currentBg.id}`;
+    if (bgCache && bgCacheKey === key) return;
+    bgCacheKey = key;
+    if (!bgCache) bgCache = document.createElement('canvas');
+    bgCache.width = Math.max(1, Math.floor(W));
+    bgCache.height = Math.max(1, Math.floor(H));
+    const g = bgCache.getContext('2d');
+
+    const grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, currentBg.top); grad.addColorStop(0.58, currentBg.mid); grad.addColorStop(1, currentBg.bot);
+    g.fillStyle = grad; g.fillRect(0, 0, W, H);
+
+    const horizonY = H * 0.68;
+    g.fillStyle = '#0c1b2a';
+    g.beginPath(); g.moveTo(0, horizonY + 12);
+    const peaks = [
+      [0.0, 8], [0.09, -18], [0.18, -4], [0.28, -26], [0.39, -6],
+      [0.52, -16], [0.64, -30], [0.76, -8], [0.87, -22], [1.0, -4]
+    ];
+    for (const [px, py] of peaks) g.lineTo(W * px, horizonY + py);
+    g.lineTo(W, H); g.lineTo(0, H); g.closePath(); g.fill();
+
+    g.strokeStyle = 'rgba(186, 230, 253, 0.14)'; g.lineWidth = 1.5;
+    g.beginPath();
+    peaks.forEach(([px, py], idx) => { if (idx === 0) g.moveTo(W * px, horizonY + py); else g.lineTo(W * px, horizonY + py); });
+    g.stroke();
+
+    const lakeGrad = g.createLinearGradient(0, horizonY, 0, H);
+    lakeGrad.addColorStop(0, '#0a1826'); lakeGrad.addColorStop(0.45, '#0b1e2e'); lakeGrad.addColorStop(1, '#040a14');
+    g.fillStyle = lakeGrad; g.fillRect(0, horizonY + 2, W, H - horizonY);
+
+    const mist = g.createLinearGradient(0, horizonY - 14, 0, horizonY + 26);
+    mist.addColorStop(0, 'rgba(125, 211, 252, 0)'); mist.addColorStop(0.5, 'rgba(125, 211, 252, 0.08)'); mist.addColorStop(1, 'rgba(125, 211, 252, 0)');
+    g.fillStyle = mist; g.fillRect(0, horizonY - 14, W, 40);
+  }
+
   function drawAuroraCurtains() {
     ctx.save(); ctx.globalCompositeOperation = 'screen';
     const vivid = currentBg.aurora === 'vivid';
     const bands = [
       {
-        yBase: H * 0.44, amp: 52, freq: 0.0055, speed: 0.28, h: H * 0.46,
-        green: vivid ? 'rgba(16, 215, 138, 0.36)' : 'rgba(20, 184, 130, 0.28)',
-        purple: vivid ? 'rgba(147, 51, 234, 0.34)' : 'rgba(126, 58, 210, 0.25)',
-        cyan: 'rgba(56, 189, 248, 0.16)'
+        yBase: H * 0.44, amp: 50, freq: 0.0055, speed: 0.28, h: H * 0.44,
+        green: vivid ? 'rgba(16, 215, 138, 0.34)' : 'rgba(20, 184, 130, 0.26)',
+        purple: vivid ? 'rgba(147, 51, 234, 0.30)' : 'rgba(126, 58, 210, 0.22)',
+        cyan: 'rgba(56, 189, 248, 0.14)'
       },
       {
-        yBase: H * 0.34, amp: 38, freq: 0.0072, speed: -0.22, h: H * 0.38,
-        green: vivid ? 'rgba(52, 211, 153, 0.28)' : 'rgba(45, 212, 191, 0.20)',
-        purple: vivid ? 'rgba(168, 85, 247, 0.30)' : 'rgba(139, 92, 246, 0.22)',
-        cyan: 'rgba(103, 232, 249, 0.12)'
+        yBase: H * 0.34, amp: 36, freq: 0.0072, speed: -0.22, h: H * 0.36,
+        green: vivid ? 'rgba(52, 211, 153, 0.26)' : 'rgba(45, 212, 191, 0.18)',
+        purple: vivid ? 'rgba(168, 85, 247, 0.28)' : 'rgba(139, 92, 246, 0.20)',
+        cyan: 'rgba(103, 232, 249, 0.10)'
       }
     ];
-    const step = 10;
+    const step = W <= 768 ? 30 : 24;
     for (const band of bands) {
-      for (let x = -16; x <= W + 16; x += step) {
+      for (let x = -20; x <= W + 20; x += step) {
         const wave = Math.sin(x * band.freq + time * band.speed) * band.amp
                    + Math.cos(x * band.freq * 1.8 - time * band.speed * 0.8) * (band.amp * 0.48);
         const ray = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(x * 0.045 + time * 0.9), 2);
         const yBot = band.yBase + wave;
         const yTop = yBot - band.h * (0.65 + 0.45 * ray);
-        const g = ctx.createLinearGradient(x, yTop, x, yBot + 20);
+        const g = ctx.createLinearGradient(x, yTop, x, yBot + 18);
         g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.28, band.purple);
         g.addColorStop(0.58, band.cyan); g.addColorStop(0.82, band.green); g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g; ctx.fillRect(x, yTop, step + 1, (yBot + 20) - yTop);
+        ctx.fillStyle = g; ctx.fillRect(x, yTop, step + 2, (yBot + 18) - yTop);
       }
     }
     ctx.restore();
   }
 
   function drawBackground(cx, cy, baseScale, cosX, sinX, fov) {
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, currentBg.top); grad.addColorStop(0.58, currentBg.mid); grad.addColorStop(1, currentBg.bot);
-    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    ensureBgCache();
+    ctx.drawImage(bgCache, 0, 0, W, H);
 
     for (const s of bgStars) {
       const a = 0.2 + 0.8 * (0.5 + 0.5 * Math.sin(time * s.speed + s.phase));
       ctx.fillStyle = `rgba(226, 240, 255, ${a.toFixed(2)})`;
-      ctx.beginPath(); ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillRect(s.x * W, s.y * H, s.r * 1.6, s.r * 1.6);
     }
 
     if (currentBg.aurora) drawAuroraCurtains();
+
+    // Soft warm floating bokeh light orbs (video atmosphere!)
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const b of bokehOrbs) {
+      b.y -= b.vy;
+      if (b.y < -0.06) { b.y = 1.06; b.x = Math.random(); }
+      const bx = b.x * W + Math.sin(time * 0.6 + b.phase) * 18;
+      const by = b.y * H;
+      const pulse = 0.7 + 0.3 * Math.sin(time * 1.5 + b.phase);
+      ctx.globalAlpha = b.alpha * pulse;
+      ctx.drawImage(getGlowSprite(b.color), bx - b.r, by - b.r, b.r * 2, b.r * 2);
+    }
+    ctx.restore();
 
     if (santaLoop) {
       if (santaSleigh.active) {
@@ -1320,29 +1518,6 @@ function drawTreeDetails(time) {
         if (santaSleigh.cooldown <= 0) { santaSleigh.active = true; santaSleigh.x = -130; santaSleigh.y = rand(H * 0.11, H * 0.24); }
       }
     }
-
-    const horizonY = H * 0.68;
-    ctx.fillStyle = '#0c1b2a';
-    ctx.beginPath(); ctx.moveTo(0, horizonY + 12);
-    const peaks = [
-      [0.0, 8], [0.09, -18], [0.18, -4], [0.28, -26], [0.39, -6],
-      [0.52, -16], [0.64, -30], [0.76, -8], [0.87, -22], [1.0, -4]
-    ];
-    for (const [px, py] of peaks) ctx.lineTo(W * px, horizonY + py);
-    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
-
-    ctx.strokeStyle = 'rgba(186, 230, 253, 0.14)'; ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    peaks.forEach(([px, py], idx) => { if (idx === 0) ctx.moveTo(W * px, horizonY + py); else ctx.lineTo(W * px, horizonY + py); });
-    ctx.stroke();
-
-    const lakeGrad = ctx.createLinearGradient(0, horizonY, 0, H);
-    lakeGrad.addColorStop(0, '#0a1826'); lakeGrad.addColorStop(0.45, '#0b1e2e'); lakeGrad.addColorStop(1, '#040a14');
-    ctx.fillStyle = lakeGrad; ctx.fillRect(0, horizonY + 2, W, H - horizonY);
-
-    const mist = ctx.createLinearGradient(0, horizonY - 14, 0, horizonY + 26);
-    mist.addColorStop(0, 'rgba(125, 211, 252, 0)'); mist.addColorStop(0.5, 'rgba(125, 211, 252, 0.08)'); mist.addColorStop(1, 'rgba(125, 211, 252, 0)');
-    ctx.fillStyle = mist; ctx.fillRect(0, horizonY - 14, W, 40);
 
     const groundProj = project(0, TREE_BASE + 12, 0, 1, 0, cosX, sinX, fov, baseScale, cx, cy);
     if (groundProj) {
@@ -1381,22 +1556,36 @@ function drawTreeDetails(time) {
   }
 
   function drawDiamondStar(sx, sy, scale, pop) {
-    const r = 24 * scale * pop, pulse = 1 + 0.08 * Math.sin(time * 3.5);
+    const r = 26 * scale * pop, pulse = 1 + 0.08 * Math.sin(time * 3.5);
     ctx.save(); ctx.translate(sx, sy); ctx.globalCompositeOperation = 'lighter';
-    const aura = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.8 * pulse);
-    aura.addColorStop(0, '#ffffff'); aura.addColorStop(0.22, currentTheme.starGlow + 'aa'); aura.addColorStop(0.55, currentTheme.starGlow + '22'); aura.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, 0, r * 2.8 * pulse, 0, Math.PI * 2); ctx.fill();
+    const aura = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 3.0 * pulse);
+    aura.addColorStop(0, '#ffffff'); aura.addColorStop(0.22, '#fde047cc'); aura.addColorStop(0.55, currentTheme.starGlow + '33'); aura.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = aura; ctx.beginPath(); ctx.arc(0, 0, r * 3.0 * pulse, 0, Math.PI * 2); ctx.fill();
+
+    // Classic 5-pointed gleaming golden Christmas star topper (from video!)
+    ctx.globalCompositeOperation = 'source-over';
+    const starGrad = ctx.createLinearGradient(0, -r, 0, r);
+    starGrad.addColorStop(0, '#ffffff'); starGrad.addColorStop(0.45, '#fef08a'); starGrad.addColorStop(1, '#f59e0b');
+    ctx.fillStyle = starGrad;
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5;
+      const rad = (i % 2 === 0 ? r * 0.96 : r * 0.42) * pulse;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath(); ctx.fill();
+
+    // Sparkling crystal sunburst cross rays
+    ctx.globalCompositeOperation = 'lighter';
     ctx.fillStyle = '#ffffff';
     const drawSpike = (len, wid, rot) => {
       ctx.save(); ctx.rotate(rot);
       ctx.beginPath(); ctx.moveTo(0, -len); ctx.lineTo(wid, 0); ctx.lineTo(0, len); ctx.lineTo(-wid, 0); ctx.closePath(); ctx.fill();
       ctx.restore();
     };
-    drawSpike(r * 1.45 * pulse, r * 0.16, 0);
-    drawSpike(r * 1.35 * pulse, r * 0.16, Math.PI / 2);
-    ctx.globalAlpha = 0.72;
-    drawSpike(r * 0.78 * pulse, r * 0.11, Math.PI / 4);
-    drawSpike(r * 0.78 * pulse, r * 0.11, -Math.PI / 4);
+    drawSpike(r * 1.48 * pulse, r * 0.13, 0);
+    drawSpike(r * 1.38 * pulse, r * 0.13, Math.PI / 2);
     ctx.restore();
   }
 
@@ -1426,19 +1615,19 @@ function drawTreeDetails(time) {
     ctx.rotate(tilt);
     ctx.globalAlpha = alpha;
 
-    // Warm golden rim aura
-    ctx.shadowColor = 'rgba(251, 191, 36, 0.62)';
-    ctx.shadowBlur = Math.max(8, cw * 0.26);
+    // Fast pre-baked warm golden rim aura (zero shadowBlur lag on mobile!)
+    const gw = cw * 1.65, gh = ch * 1.65;
+    ctx.drawImage(getPolaroidGlowSprite(), -gw * 0.5, -gh * 0.5, gw, gh);
+
     ctx.fillStyle = '#fdf8ec';
     const r = Math.max(2, cw * 0.06);
     ctx.beginPath(); ctx.roundRect(-cw * 0.5, -ch * 0.5, cw, ch, r); ctx.fill();
 
     // Inner photo
-    ctx.shadowBlur = 0;
     const pad = Math.max(2.5, cw * 0.075);
     const pw = cw - pad * 2;
     const ph = ch * 0.72 - pad;
-    if (card.img && (card.img instanceof HTMLCanvasElement || card.img.complete)) {
+    if (card.img && (card.img instanceof HTMLCanvasElement || (card.img.complete && card.img.naturalWidth > 0))) {
       ctx.save();
       ctx.beginPath(); ctx.roundRect(-cw * 0.5 + pad, -ch * 0.5 + pad, pw, ph, Math.max(1, r * 0.5)); ctx.clip();
       const iw = card.img.width || 240, ih = card.img.height || 180;
@@ -1526,16 +1715,11 @@ function drawTreeDetails(time) {
 
     drawBackground(cx, cy, baseScale, cosX, sinX, fov);
 
-    // 1. Wavy Glowing Halo Ring on Frozen Lake Floor (appears in Act 2)
+    // 1. Wavy Glowing Halo Ring on Frozen Lake Floor (fast 2-pass glow, zero shadowBlur!)
     if (introClock > 0.38) {
       const ringAlpha = Math.min(1, (introClock - 0.38) / 0.16) * (1 - 0.55 * e);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = currentTheme.baseRing;
-      ctx.shadowColor = currentTheme.ribbonGlow;
-      ctx.shadowBlur = 10;
-      ctx.lineWidth = 1.6 * baseScale;
-      ctx.globalAlpha = 0.68 * ringAlpha;
       ctx.beginPath();
       let started = false;
       const ringExpand = 1 + 0.45 * e;
@@ -1544,11 +1728,14 @@ function drawTreeDetails(time) {
         if (!p) continue;
         if (!started) { ctx.moveTo(p.sx, p.sy); started = true; } else ctx.lineTo(p.sx, p.sy);
       }
-      ctx.closePath(); ctx.stroke(); ctx.restore();
+      ctx.closePath();
+      ctx.strokeStyle = currentTheme.ribbonGlow; ctx.lineWidth = 4.5 * baseScale; ctx.globalAlpha = 0.24 * ringAlpha; ctx.stroke();
+      ctx.strokeStyle = currentTheme.baseRing; ctx.lineWidth = 1.6 * baseScale; ctx.globalAlpha = 0.72 * ringAlpha; ctx.stroke();
+      ctx.restore();
     }
 
-    // 1.5 Lush Evergreen Spruce Foliage & Cedar Trunk (depth-sorted back-to-front under the starlight!)
-    const pineAlphaFactor = 1 - 0.82 * e;
+    // 1.5 Lush Sculpted Evergreen Conifer Boughs & Cedar Trunk (depth-sorted back-to-front!)
+    const pineAlphaFactor = 1 - 0.85 * e;
     if (pineAlphaFactor > 0.04) {
       const sortedPine = [];
       for (let i = 0; i < pineFoliage.length; i++) {
@@ -1568,15 +1755,16 @@ function drawTreeDetails(time) {
         const easePop = pop < 1 ? 1 - Math.pow(1 - pop, 3) : 1;
         if (pf.type === 'trunk') {
           if (e > 0.7) continue;
-          ctx.globalAlpha = 0.85 * easePop * (1 - e * 1.3);
+          ctx.globalAlpha = 0.88 * easePop * (1 - e * 1.3);
           const rw = pf.radius * p.scale * easePop, rh = pf.h * p.scale;
           const tg = ctx.createLinearGradient(p.sx - rw, p.sy, p.sx + rw, p.sy);
           tg.addColorStop(0, '#1f1008'); tg.addColorStop(0.4, '#472816'); tg.addColorStop(1, '#1a0c05');
           ctx.fillStyle = tg; ctx.fillRect(p.sx - rw, p.sy - rh * 0.5, rw * 2, rh);
         } else {
-          ctx.globalAlpha = 0.72 * easePop * pineAlphaFactor;
-          const sz = pf.size * p.scale * easePop * (1 - 0.35 * e);
-          ctx.drawImage(getPineSprig(pf.baseColor, pf.tipColor, pf.frost), p.sx - sz * 0.5, p.sy - sz * 0.5, sz, sz);
+          ctx.globalAlpha = 0.88 * easePop * pineAlphaFactor;
+          const bw = pf.w * p.scale * easePop * (1 - 0.35 * e);
+          const bh = pf.h * p.scale * easePop * (1 - 0.35 * e);
+          ctx.drawImage(getPineBough(pf.baseColor, pf.midColor, pf.tipColor, pf.frost), p.sx - bw * 0.5, p.sy - bh * 0.38, bw, bh);
         }
       }
       ctx.restore();
@@ -1668,8 +1856,10 @@ function drawTreeDetails(time) {
       if (introClock < g.revealAt) continue;
       if (g.bounce > 0.1) g.bounce *= 0.86; else if (g.bounce) g.bounce = 0;
       const pop = Math.min(1, (introClock - g.revealAt) / 0.10);
-      const gSpread = 1 + 0.45 * e;
-      const p = project(g.x * gSpread, g.y + 18 * e, g.z * gSpread, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+      const gx = e > 0 ? g.x + (g.gx - g.x) * e : g.x;
+      const gy = e > 0 ? g.y + (g.gy - g.y) * e : g.y;
+      const gz = e > 0 ? g.z + (g.gz - g.z) * e : g.z;
+      const p = project(gx, gy, gz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
       if (p) sortedProps.push({ type: 'gift', it: g, p, pop });
     }
     // Floating 3D Polaroid Memory Cards (orbiting gently in Tree Mode, expanding in Galaxy Mode!)
@@ -1705,7 +1895,7 @@ function drawTreeDetails(time) {
         projectedCards.push({ idx: item.idx, sx: item.p.sx, sy: item.p.sy, w: cardW, h: cardH });
       } else {
         const o = item.it;
-        const sz = o.size * item.p.scale * easePop * (1 - 0.18 * e);
+        const sz = o.size * item.p.scale * easePop * (1 - 0.12 * e);
         let spr = null;
         if (o.kind === 'ginger') spr = getGingerbreadSprite();
         else if (o.kind === 'bell') spr = getBellSprite();
@@ -1714,8 +1904,20 @@ function drawTreeDetails(time) {
         else if (o.kind === 'bowRed') spr = getBowSprite('red');
         else if (o.kind === 'bowGreen') spr = getBowSprite('green');
         else if (o.kind === 'miniGift') spr = getMiniGiftSprite();
+        else if (o.kind === 'snowflake') spr = getSnowflakeSprite(o.spinPhase > 3.1 ? 1 : 0);
+        else if (o.kind === 'goldStar') spr = getGoldStarSprite();
         else spr = getBaubleSprite(o.kind);
-        if (spr) ctx.drawImage(spr, item.p.sx - sz * 0.5, item.p.sy - sz * 0.5, sz, sz);
+        if (spr) {
+          if (o.kind === 'snowflake') {
+            ctx.save();
+            ctx.translate(item.p.sx, item.p.sy);
+            ctx.rotate(time * 0.65 + o.spinPhase);
+            ctx.drawImage(spr, -sz * 0.5, -sz * 0.5, sz, sz);
+            ctx.restore();
+          } else {
+            ctx.drawImage(spr, item.p.sx - sz * 0.5, item.p.sy - sz * 0.5, sz, sz);
+          }
+        }
       }
     }
 
@@ -1727,14 +1929,26 @@ function drawTreeDetails(time) {
       if (sp) drawDiamondStar(sp.sx, sp.sy, sp.scale * (1 + 0.25 * e), 1 - Math.pow(1 - starPop, 3));
     }
 
-    // 6. Snowfall
+    // 6. Snowfall: Tumbling 6-Pointed Crystalline Snowflakes (雪花片) + Soft Snow Dots!
     for (const s of snowParticles) {
-      s.y += s.vy; s.x += s.vx + Math.sin(time + s.wobble) * 0.3;
+      s.y += s.vy; s.x += s.vx + Math.sin(time + s.wobble) * 0.35;
       if (s.y > H * 0.55) { s.y = -H * 0.55; s.x = rand(-W * 0.7, W * 0.7); }
       const p = project(s.x, s.y, s.z, 1, 0, 0, 0, fov, 1, W * 0.5, H * 0.5);
       if (!p) continue;
-      ctx.fillStyle = 'rgba(226, 240, 255, 0.78)';
-      ctx.beginPath(); ctx.arc(p.sx, p.sy, Math.max(0.7, s.size * p.scale), 0, Math.PI * 2); ctx.fill();
+      if (s.isFlake) {
+        s.rot += s.rotSpeed;
+        const sz = Math.max(8, s.size * p.scale);
+        ctx.save();
+        ctx.translate(p.sx, p.sy);
+        ctx.rotate(s.rot);
+        ctx.globalAlpha = Math.min(0.92, 0.45 + p.scale * 0.45);
+        ctx.drawImage(getSnowflakeSprite(s.flakeStyle), -sz * 0.5, -sz * 0.5, sz, sz);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = 'rgba(226, 240, 255, 0.76)';
+        const r = Math.max(0.8, s.size * p.scale);
+        ctx.fillRect(p.sx - r * 0.5, p.sy - r * 0.5, r * 1.4, r * 1.4);
+      }
     }
 
     // 7. Long-Lasting Shimmering Fireworks
