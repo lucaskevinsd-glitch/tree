@@ -658,62 +658,105 @@ function drawTreeDetails(time) {
 
   const spriteCache = new Map();
 
-  // Realistic Layered Drooping Conifer Bough Sprite (feathered triangular evergreen frond, NOT spiky balls!)
+  // Fine Shimmering Evergreen Pine-Needle Cluster Sprite (feathery real pine needles, zero lampshade triangles!)
   function getPineBough(baseHex, midHex, tipHex, frost) {
-    const key = `bough_${baseHex}_${midHex}_${tipHex}_${frost ? 1 : 0}`;
+    const key = `needles_${baseHex}_${midHex}_${tipHex}_${frost ? 1 : 0}`;
     if (spriteCache.has(key)) return spriteCache.get(key);
-    const W0 = 96, H0 = 76;
-    const c = document.createElement('canvas'); c.width = W0; c.height = H0;
+    const S = 88;
+    const c = document.createElement('canvas'); c.width = c.height = S;
     const g = c.getContext('2d');
-    const cx = W0 * 0.5, topY = 8, botY = H0 - 10;
+    const cx = S * 0.5, cy = S * 0.5;
 
-    // Soft sculpted triangular foliage silhouette (dark interior -> sunlit outer rim)
-    const bodyGrad = g.createLinearGradient(cx, topY, cx, botY);
-    bodyGrad.addColorStop(0, baseHex);
-    bodyGrad.addColorStop(0.55, midHex);
-    bodyGrad.addColorStop(1, tipHex);
-    g.fillStyle = bodyGrad;
-    g.beginPath();
-    g.moveTo(cx, topY);
-    g.quadraticCurveTo(cx + 22, topY + 20, W0 - 9, botY - 8);
-    g.quadraticCurveTo(cx + 22, botY + 6, cx, botY - 2);
-    g.quadraticCurveTo(cx - 22, botY + 6, 9, botY - 8);
-    g.quadraticCurveTo(cx - 22, topY + 20, cx, topY);
-    g.closePath();
-    g.fill();
+    // Soft dark-emerald depth core (subtle, no hard geometric edge)
+    const core = g.createRadialGradient(cx, cy, 2, cx, cy, 28);
+    core.addColorStop(0, baseHex + 'dd');
+    core.addColorStop(0.55, midHex + '66');
+    core.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = core; g.beginPath(); g.arc(cx, cy, 28, 0, Math.PI * 2); g.fill();
 
-    // Layered downward-sweeping conifer needles for rich pine texture
+    // 52 crisp ultra-fine overlapping pine needles radiating organically in feathery sprays
     g.lineCap = 'round';
-    for (let row = 0; row < 5; row++) {
-      const f = row / 4;
-      const ry = topY + 10 + f * (botY - topY - 14);
-      const halfSpan = 10 + f * 34;
-      const count = 7 + row * 2;
-      for (let j = 0; j < count; j++) {
-        const t = (j / (count - 1)) * 2 - 1; // -1..1
-        const sx = cx + t * halfSpan * 0.72;
-        const ex = cx + t * (halfSpan + 5);
-        const ey = ry + 11 + Math.abs(t) * 5;
-        g.strokeStyle = row >= 3 ? tipHex : (row >= 1 ? midHex : baseHex);
-        g.lineWidth = row >= 3 ? 2.4 : 2.8;
-        g.beginPath(); g.moveTo(sx, ry - 2); g.lineTo(ex, ey); g.stroke();
+    for (let i = 0; i < 52; i++) {
+      const a = (i / 52) * Math.PI * 2 + Math.sin(i * 1.7) * 0.15;
+      const r0 = 2 + (i % 5) * 2.2;
+      const len = 14 + ((i * 17) % 18);
+      const x1 = cx + Math.cos(a) * r0;
+      const y1 = cy + Math.sin(a) * r0 * 0.82;
+      const x2 = cx + Math.cos(a) * (r0 + len);
+      const y2 = cy + Math.sin(a) * (r0 + len) * 0.82 + 3;
+      g.strokeStyle = i % 4 === 0 ? tipHex : (i % 2 === 0 ? midHex : baseHex);
+      g.lineWidth = i % 5 === 0 ? 1.5 : 1.05;
+      g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    }
+
+    // Crisp shimmering pine-tip highlights (like frosted/lit evergreen needles in the video!)
+    if (frost) {
+      g.fillStyle = 'rgba(236, 253, 245, 0.72)';
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2 + 0.3;
+        const r = 16 + (i % 4) * 5;
+        g.beginPath(); g.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r * 0.82, 1.15, 0, Math.PI * 2); g.fill();
       }
     }
-
-    // Subtle snow/frost dusting along the lower scalloped edge
-    if (frost) {
-      const fg = g.createLinearGradient(cx, botY - 24, cx, botY + 4);
-      fg.addColorStop(0, 'rgba(240, 249, 255, 0)');
-      fg.addColorStop(0.6, 'rgba(224, 242, 254, 0.28)');
-      fg.addColorStop(1, 'rgba(255, 255, 255, 0.55)');
-      g.fillStyle = fg;
-      g.beginPath();
-      g.moveTo(14, botY - 10);
-      g.quadraticCurveTo(cx, botY - 18, W0 - 14, botY - 10);
-      g.quadraticCurveTo(cx, botY + 6, 14, botY - 10);
-      g.fill();
-    }
     spriteCache.set(key, c);
+    return c;
+  }
+
+  // Soft Circular Sparkle Dot Sprite (eliminates ugly square fillRect pixels!)
+  function getSoftDotSprite(hex) {
+    const key = `dot_${hex}`;
+    if (spriteCache.has(key)) return spriteCache.get(key);
+    const S = 18;
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(S / 2, S / 2, 0.5, S / 2, S / 2, S / 2);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.38, hex);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad; g.fillRect(0, 0, S, S);
+    spriteCache.set(key, c);
+    return c;
+  }
+
+  // Faceted Translucent Ice Crystal Prism Sprite (from screenshot #2!)
+  function getCrystalSprite() {
+    if (spriteCache.has('crystal_gem')) return spriteCache.get('crystal_gem');
+    const S = 56;
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    const cx = S / 2, cy = S / 2;
+    const grad = g.createLinearGradient(cx - 12, cy - 22, cx + 12, cy + 22);
+    grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.45, '#e0f2fe'); grad.addColorStop(1, '#94a3b8');
+    g.fillStyle = grad;
+    g.beginPath();
+    g.moveTo(cx, cy - 23); g.lineTo(cx + 12, cy - 7); g.lineTo(cx + 9, cy + 12);
+    g.lineTo(cx, cy + 23); g.lineTo(cx - 10, cy + 10); g.lineTo(cx - 12, cy - 8);
+    g.closePath(); g.fill();
+    // Inner crystal facets
+    g.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    g.beginPath(); g.moveTo(cx, cy - 23); g.lineTo(cx + 3, cy - 4); g.lineTo(cx - 12, cy - 8); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(148, 163, 184, 0.35)';
+    g.beginPath(); g.moveTo(cx + 3, cy - 4); g.lineTo(cx + 12, cy - 7); g.lineTo(cx + 9, cy + 12); g.lineTo(cx, cy + 23); g.closePath(); g.fill();
+    spriteCache.set('crystal_gem', c);
+    return c;
+  }
+
+  // Translucent Glass Bubble Sprite (from screenshot #2!)
+  function getBubbleSprite() {
+    if (spriteCache.has('glass_bubble')) return spriteCache.get('glass_bubble');
+    const S = 56;
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const g = c.getContext('2d');
+    const cx = S / 2, cy = S / 2, r = 22;
+    const fill = g.createRadialGradient(cx - 6, cy - 6, 2, cx, cy, r);
+    fill.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+    fill.addColorStop(0.75, 'rgba(167, 243, 208, 0.08)');
+    fill.addColorStop(1, 'rgba(224, 242, 254, 0.38)');
+    g.fillStyle = fill; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(255, 255, 255, 0.36)'; g.lineWidth = 1.2; g.stroke();
+    g.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    g.beginPath(); g.ellipse(cx - 8, cy - 8, 5, 2.5, -0.65, 0, Math.PI * 2); g.fill();
+    spriteCache.set('glass_bubble', c);
     return c;
   }
 
@@ -873,8 +916,8 @@ function drawTreeDetails(time) {
     const c = document.createElement('canvas'); c.width = c.height = S;
     const g = c.getContext('2d');
     const cx = S / 2, cy = S / 2 - 2;
-    const dark = color === 'green' ? '#14532d' : '#991b1b';
-    const main = color === 'green' ? '#22c55e' : '#dc2626';
+    const dark = color === 'green' ? '#14532d' : (color === 'white' ? '#cbd5e1' : '#991b1b');
+    const main = color === 'green' ? '#22c55e' : (color === 'white' ? '#ffffff' : '#dc2626');
     g.fillStyle = dark;
     g.beginPath(); g.moveTo(cx - 2, cy + 2); g.lineTo(cx - 10, cy + 16); g.lineTo(cx - 4, cy + 14); g.closePath(); g.fill();
     g.beginPath(); g.moveTo(cx + 2, cy + 2); g.lineTo(cx + 10, cy + 16); g.lineTo(cx + 4, cy + 14); g.closePath(); g.fill();
@@ -964,8 +1007,8 @@ function drawTreeDetails(time) {
   function rand(min, max) { return min + Math.random() * (max - min); }
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 
-  let dustParticles = [], pineFoliage = [], ribbonPoints = [], baseRingPoints = [], ornaments = [], baseGifts = [];
-  let snowParticles = [], bokehOrbs = [], bgStars = [], fireworks = [], floatingToasts = [], projectedGifts = [];
+  let dustParticles = [], pineFoliage = [], ribbonPoints = [], ribbonPoints2 = [], baseRingPoints = [], ornaments = [], baseGifts = [];
+  let snowParticles = [], bokehOrbs = [], floatingWords = [], bgStars = [], fireworks = [], floatingToasts = [], projectedGifts = [];
   let memoryCards = [], projectedCards = [], activeMemoryIdx = 0;
   let santaSleigh = { active: true, x: -120, y: 82, speed: 1.3, cooldown: 0 };
 
@@ -1203,8 +1246,8 @@ function drawTreeDetails(time) {
   ];
 
   function buildScene() {
-    dustParticles = []; pineFoliage = []; ribbonPoints = []; baseRingPoints = []; ornaments = []; baseGifts = [];
-    snowParticles = []; bokehOrbs = []; bgStars = [];
+    dustParticles = []; pineFoliage = []; ribbonPoints = []; ribbonPoints2 = []; baseRingPoints = []; ornaments = []; baseGifts = [];
+    snowParticles = []; bokehOrbs = []; floatingWords = []; bgStars = [];
 
     // 0. Real Cedar Trunk & Sculpted Layered Evergreen Conifer Boughs (authentic Christmas tree silhouette!)
     for (let y = TREE_BASE + 12; y >= TREE_BASE - 54; y -= 13) {
@@ -1269,39 +1312,53 @@ function drawTreeDetails(time) {
       const radialBias = Math.random() < 0.72 ? (0.68 + 0.36 * Math.random()) : (0.15 + 0.55 * Math.random());
       const r = outerR * radialBias;
       const angle = Math.random() * Math.PI * 2;
-      const revealAt = 0.04 + (1 - u) * 0.62 + rand(-0.02, 0.02); // tree dust finishes around t=0.68 (4.2s)
-      // Swirling cosmic disc target for Galaxy Mode
-      const gAng = angle + u * 3.8 + rand(-0.4, 0.4);
-      const gRad = 85 + Math.pow(Math.random(), 0.75) * 290;
-      const gY = (Math.random() - 0.5) * 170 * (0.45 + 0.55 * (1 - gRad / 390)) + Math.sin(gAng * 2) * 28;
+      const revealAt = 0.04 + (1 - u) * 0.62 + rand(-0.02, 0.02);
+      // 72% stay shimmering INSIDE the center emerald Christmas tree even in Galaxy Mode (just like screenshot #2!)
+      // 28% drift outward into a wide 3D starry galaxy dome around the tree!
+      const keepOnTree = (i % 10) < 7;
+      const gAng = angle + u * 3.2 + rand(-0.6, 0.6);
+      const gRad = keepOnTree ? r : (185 + Math.random() * 240);
+      const gY = keepOnTree ? y : rand(-210, 195);
       dustParticles.push({
         x: Math.cos(angle) * r, y, z: Math.sin(angle) * r,
         gx: Math.cos(gAng) * gRad, gy: gY, gz: Math.sin(gAng) * gRad,
-        size: Math.random() < 0.16 ? rand(2.2, 3.8) : rand(0.9, 2.0),
-        color: pick(currentTheme.dust),
-        phase: Math.random() * Math.PI * 2, speed: rand(1.6, 4.2),
-        isSparkle: Math.random() < 0.12, u,
+        size: Math.random() < 0.14 ? rand(2.2, 3.6) : rand(0.9, 1.9),
+        color: keepOnTree && Math.random() < 0.45 ? pick(['#a7f3d0', '#6ee7b7', '#ffffff', '#fef08a']) : pick(currentTheme.dust),
+        phase: Math.random() * Math.PI * 2, speed: rand(1.6, 4.0),
+        isSparkle: Math.random() < 0.14, u,
         revealAt: Math.max(0.02, Math.min(0.70, revealAt))
       });
     }
 
-    const ribbonSteps = 300, turns = 7.4;
+    // Dual Wide 3D Satin Ribbon Bands: Champagne Gold + Deep Crimson Red (like screenshot #2!)
+    const ribbonSteps = 260, turns = 6.2;
     for (let i = 0; i <= ribbonSteps; i++) {
       const p = i / ribbonSteps, u = 1 - p;
-      const y = TREE_TOP + u * TREE_H;
+      const y = TREE_TOP + 12 + u * (TREE_H - 16);
       const angle = p * Math.PI * 2 * turns;
-      const r = Math.pow(u, 0.94) * MAX_R * 1.03 + 3;
-      // Unwind spiral into wide tilted golden orbital ring in Galaxy Mode!
-      const ringIdx = Math.floor(p * 3);
-      const ringP = (p * 3) % 1;
-      const gA = ringP * Math.PI * 2;
-      const gR = 170 + ringIdx * 52;
-      const tilt = (ringIdx - 1) * 0.24;
+      const r = Math.pow(u, 0.94) * MAX_R * 1.03 + 4;
+      // Gold ribbon unwinds into 2 sweeping tilted wide orbital bands around the center tree!
+      const ringIdx = i < ribbonSteps / 2 ? 0 : 1;
+      const ringP = ringIdx === 0 ? (p * 2) : ((p - 0.5) * 2);
+      const gA = ringP * Math.PI * 2 * 1.35;
+      const gR = ringIdx === 0 ? 235 : 295;
+      const tilt = ringIdx === 0 ? 0.28 : -0.22;
       const gx = Math.cos(gA) * gR;
       const gz0 = Math.sin(gA) * gR;
-      const gy = -gz0 * Math.sin(tilt) + (ringIdx - 1) * 22;
+      const gy = -gz0 * Math.sin(tilt) + (ringIdx === 0 ? -18 : 26);
       const gz = gz0 * Math.cos(tilt);
       ribbonPoints.push({ x: Math.cos(angle) * r, y, z: Math.sin(angle) * r, gx, gy, gz, p });
+
+      // Crimson-Red counter-ribbon band!
+      const a2 = angle + Math.PI;
+      const gA2 = gA + 1.85;
+      const gR2 = ringIdx === 0 ? 265 : 210;
+      const tilt2 = ringIdx === 0 ? -0.30 : 0.25;
+      const gx2 = Math.cos(gA2) * gR2;
+      const gz20 = Math.sin(gA2) * gR2;
+      const gy2 = -gz20 * Math.sin(tilt2) + (ringIdx === 0 ? 14 : -28);
+      const gz2 = gz20 * Math.cos(tilt2);
+      ribbonPoints2.push({ x: Math.cos(a2) * r, y: y + 6, z: Math.sin(a2) * r, gx: gx2, gy: gy2, gz: gz2, p });
     }
 
     for (let i = 0; i <= 100; i++) {
@@ -1311,45 +1368,64 @@ function drawTreeDetails(time) {
       baseRingPoints.push({ x: Math.cos(a) * r, y: TREE_BASE + 8, z: Math.sin(a) * r });
     }
 
+    // 56 Rich 3D Ornaments: Baubles, Ice Crystals, Glass Bubbles, White/Red Bows, Snowflakes, Gold Stars!
     const ornTypes = [
-      'redGold', 'gold', 'snowflake', 'goldStar', 'white', 'gold', 'ginger', 'bell',
-      'stocking', 'redGold', 'candy', 'snowflake', 'bowRed', 'gold', 'miniGift', 'goldStar', 'bowGreen'
+      'redGold', 'white', 'gold', 'snowflake', 'goldStar', 'crystal', 'bubble', 'bowWhite',
+      'redGold', 'gold', 'candy', 'bell', 'snowflake', 'bowRed', 'crystal', 'goldStar', 'white', 'bubble'
     ];
-    for (let i = 0; i < 48; i++) {
-      const p = 0.04 + (i / 47) * 0.86, u = 1 - p;
-      const angle = p * Math.PI * 2 * turns + rand(-0.35, 0.35);
+    for (let i = 0; i < 56; i++) {
+      const p = 0.04 + (i / 55) * 0.86, u = 1 - p;
+      const angle = p * Math.PI * 2 * turns + rand(-0.4, 0.4);
       const r = Math.pow(u, 0.94) * MAX_R * 1.02 + 5;
       const y = TREE_TOP + u * TREE_H + rand(-3, 5);
-      const ga = angle + 1.2, gr = 145 + (i % 4) * 48;
+      // Huge spherical 3D Galaxy burst AROUND the intact center tree!
+      const ga = (i / 56) * Math.PI * 2 * 3 + rand(-0.25, 0.25);
+      const gr = 200 + (i % 5) * 52 + rand(-18, 18);
+      const gy = -195 + ((i * 37) % 380);
+      const kind = ornTypes[i % ornTypes.length];
       ornaments.push({
-        kind: ornTypes[i % ornTypes.length],
+        kind,
         x: Math.cos(angle) * r, y, z: Math.sin(angle) * r,
-        gx: Math.cos(ga) * gr, gy: rand(-130, 120), gz: Math.sin(ga) * gr,
-        size: ornTypes[i % ornTypes.length] === 'snowflake' ? rand(20, 28) : rand(19, 25),
+        gx: Math.cos(ga) * gr, gy, gz: Math.sin(ga) * gr,
+        size: (kind === 'crystal' || kind === 'bubble' || kind === 'bowWhite') ? rand(24, 34) : (kind === 'snowflake' ? rand(22, 30) : rand(18, 25)),
         spinPhase: rand(0, Math.PI * 2),
         revealAt: 0.42 + p * 0.44
       });
     }
 
+    // Playfully Tilted 3D Gift Boxes (mint-teal, coral-red, blush-pink, emerald, warm-gold like screenshot #2!)
     const giftPalettes = [
-      { box: '#dc2626', side: '#991b1b', top: '#ef4444', ribbon: '#fbbf24' },
-      { box: '#15803d', side: '#14532d', top: '#16a34a', ribbon: '#fde047' },
-      { box: '#1d4ed8', side: '#1e3a8a', top: '#2563eb', ribbon: '#e0f2fe' },
-      { box: '#d97706', side: '#92400e', top: '#f59e0b', ribbon: '#fffbeb' },
-      { box: '#be185d', side: '#831843', top: '#db2777', ribbon: '#fde68a' }
+      { box: '#e11d48', side: '#9f1239', top: '#fb7185', ribbon: '#fef08a' },
+      { box: '#5eead4', side: '#0d9488', top: '#99f6e4', ribbon: '#ffffff' },
+      { box: '#fda4af', side: '#e11d48', top: '#fecdd3', ribbon: '#fffbeb' },
+      { box: '#15803d', side: '#14532d', top: '#22c55e', ribbon: '#fde047' },
+      { box: '#f59e0b', side: '#b45309', top: '#fcd34d', ribbon: '#fffbeb' }
     ];
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 7) * Math.PI * 2 + 0.35;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.35;
       const dist = MAX_R * (0.94 + (i % 2) * 0.16);
-      const w = rand(23, 32), h = rand(19, 26);
-      const gDist = 180 + (i % 3) * 44;
+      const w = rand(24, 34), h = rand(20, 28);
+      const gDist = 235 + (i % 3) * 65;
       baseGifts.push({
         x: Math.cos(a) * dist, y: TREE_BASE + 8 - h * 0.45, z: Math.sin(a) * dist,
-        gx: Math.cos(a + 0.6) * gDist, gy: -60 + (i % 4) * 48, gz: Math.sin(a + 0.6) * gDist,
+        gx: Math.cos(a + 0.5) * gDist, gy: 40 + (i % 3) * 58 - (i % 2) * 110, gz: Math.sin(a + 0.5) * gDist,
         w, h, pal: giftPalettes[i % giftPalettes.length], bounce: 0,
-        revealAt: 0.48 + (i / 7) * 0.18
+        tilt: (i % 2 === 0 ? -1 : 1) * rand(0.14, 0.28),
+        revealAt: 0.48 + (i / 8) * 0.18
       });
     }
+
+    // Floating 3D Serif Words in Galaxy Mode (MAGIC, JOY, LOVE, MEMORIES, CHRISTMAS — exact detail from screenshot #2!)
+    const words = ['MAGIC', 'JOY', 'LOVE', 'MEMORIES', 'CHRISTMAS'];
+    words.forEach((txt, i) => {
+      const a = (i / words.length) * Math.PI * 2 + 0.4;
+      floatingWords.push({
+        text: txt,
+        angle: a,
+        r: 225 + (i % 2) * 45,
+        y: -115 + i * 54
+      });
+    });
 
     const snowN = Math.floor(currentQuality.snow * (W <= 768 ? 0.72 : 1));
     for (let i = 0; i < snowN; i++) {
@@ -1574,20 +1650,31 @@ function drawTreeDetails(time) {
     }
   }
 
-  // Sculpted 3D-Shaded Evergreen Inner Cone + Warm Volumetric Inner Glow (makes the tree solid & glowing like the video!)
+  // Sculpted 3D-Shaded Evergreen Inner Cone + Swirling Emerald Mist Base (stays intact even in Galaxy Mode like screenshot #2!)
   function drawTreeInnerCore(cx, cy, baseScale, cosX, sinX, fov, e) {
-    const coreVis = Math.min(1, introClock / 0.55) * (1 - e * 1.15);
+    const coreVis = Math.min(1, introClock / 0.55);
     if (coreVis <= 0.02) return;
     const pTop = project(0, TREE_TOP + 6, 0, 1, 0, cosX, sinX, fov, baseScale, cx, cy);
-    const pBot = project(0, TREE_BASE + 2, 0, 1, 0, cosX, sinX, fov, baseScale, cx, cy);
+    const pBot = project(0, TREE_BASE + 4, 0, 1, 0, cosX, sinX, fov, baseScale, cx, cy);
     if (!pTop || !pBot) return;
 
     const topY = pTop.sy, botY = pBot.sy, h = botY - topY;
-    const maxW = MAX_R * 0.90 * pBot.scale;
+    const maxW = MAX_R * 0.88 * pBot.scale;
 
     ctx.save();
-    ctx.globalAlpha = 0.92 * coreVis;
-    // Layered scalloped 8-tier pine silhouette so it unmistakably reads as a lush full evergreen Christmas tree!
+    // Soft smoky emerald-teal mist swirling around the tree base (replaces harsh wire ring in video!)
+    if (currentBg.warmForest) {
+      const mistR = maxW * (1.75 + 0.55 * e);
+      const mistG = ctx.createRadialGradient(cx, botY + 8, 6, cx, botY + 8, mistR);
+      mistG.addColorStop(0, `rgba(167, 243, 208, ${(0.22 * coreVis).toFixed(2)})`);
+      mistG.addColorStop(0.45, `rgba(52, 211, 153, ${(0.11 * coreVis).toFixed(2)})`);
+      mistG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.save(); ctx.translate(cx, botY + 8); ctx.scale(1, 0.24);
+      ctx.fillStyle = mistG; ctx.beginPath(); ctx.arc(0, 0, mistR, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    ctx.globalAlpha = 0.86 * coreVis;
     const tierGrad = ctx.createLinearGradient(cx - maxW * 0.7, topY, cx + maxW * 0.7, botY);
     tierGrad.addColorStop(0, currentTheme.needles[2]);
     tierGrad.addColorStop(0.35, currentTheme.needles[1]);
@@ -1600,7 +1687,7 @@ function drawTreeDetails(time) {
       const u1 = (i + 1.25) / layers;
       const y0 = topY + u0 * h * 0.92;
       const y1 = topY + Math.min(1, u1) * h;
-      const wTop = (i === 0 ? 0 : Math.pow(u0, 0.92) * maxW * 0.62);
+      const wTop = (i === 0 ? 0 : Math.pow(u0, 0.92) * maxW * 0.58);
       const wBot = Math.pow(Math.min(1, u1), 0.92) * maxW;
       ctx.beginPath();
       ctx.moveTo(cx - wTop, y0);
@@ -1612,13 +1699,13 @@ function drawTreeDetails(time) {
       ctx.fill();
     }
 
-    // Warm golden inner tree illumination (glowing from inside the boughs like the video!)
+    // Soft emerald-gold inner tree illumination
     ctx.globalCompositeOperation = 'lighter';
     const midY = topY + h * 0.56;
-    const glowR = maxW * 1.15;
+    const glowR = maxW * 1.1;
     const ig = ctx.createRadialGradient(cx, midY, 8, cx, midY, glowR);
-    ig.addColorStop(0, currentTheme.innerGlow || 'rgba(251, 191, 36, 0.24)');
-    ig.addColorStop(0.55, 'rgba(245, 158, 11, 0.08)');
+    ig.addColorStop(0, currentTheme.innerGlow || 'rgba(52, 211, 153, 0.22)');
+    ig.addColorStop(0.55, 'rgba(16, 185, 129, 0.08)');
     ig.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = ig;
     ctx.beginPath(); ctx.ellipse(cx, midY, glowR * 0.85, h * 0.52, 0, 0, Math.PI * 2); ctx.fill();
@@ -1680,13 +1767,17 @@ function drawTreeDetails(time) {
     ctx.restore();
   }
 
-  function drawGift(sx, sy, w, h, pal, bounce) {
+  function drawGift(sx, sy, w, h, pal, bounce, tilt = 0, floatAmt = 0) {
     ctx.save(); ctx.translate(sx, sy - bounce);
-    // Warm golden glow pool on ground (inspired by video 00:00 & 00:17)
-    const pool = ctx.createRadialGradient(0, h * 0.52 + bounce, 1, 0, h * 0.52 + bounce, w * 0.95);
-    pool.addColorStop(0, 'rgba(253, 224, 71, 0.28)'); pool.addColorStop(1, 'rgba(253, 224, 71, 0)');
-    ctx.fillStyle = pool; ctx.beginPath(); ctx.ellipse(0, h * 0.52 + bounce, w * 0.95, h * 0.34, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)'; ctx.beginPath(); ctx.ellipse(0, h * 0.52 + bounce, w * 0.66, h * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+    if (tilt) ctx.rotate(tilt);
+    if (floatAmt < 0.4) {
+      ctx.globalAlpha = 1 - floatAmt * 2.2;
+      const pool = ctx.createRadialGradient(0, h * 0.52 + bounce, 1, 0, h * 0.52 + bounce, w * 0.95);
+      pool.addColorStop(0, 'rgba(253, 224, 71, 0.28)'); pool.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = pool; ctx.beginPath(); ctx.ellipse(0, h * 0.52 + bounce, w * 0.95, h * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)'; ctx.beginPath(); ctx.ellipse(0, h * 0.52 + bounce, w * 0.66, h * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
     ctx.fillStyle = pal.box; ctx.fillRect(-w * 0.5, -h * 0.5, w * 0.68, h);
     ctx.fillStyle = pal.side; ctx.fillRect(w * 0.18, -h * 0.5, w * 0.32, h);
     ctx.fillStyle = pal.top; ctx.fillRect(-w * 0.54, -h * 0.54, w * 1.08, h * 0.20);
@@ -1811,8 +1902,8 @@ function drawTreeDetails(time) {
     drawBackground(cx, cy, baseScale, cosX, sinX, fov);
     drawTreeInnerCore(cx, cy, baseScale, cosX, sinX, fov, e);
 
-    // 1. Wavy Glowing Halo Ring on Frozen Lake Floor (fast 2-pass glow, zero shadowBlur!)
-    if (introClock > 0.38) {
+    // 1. Wavy Glowing Halo Ring (shown in Arctic Aurora mode; Warm Forest mode uses soft emerald mist!)
+    if (introClock > 0.38 && !currentBg.warmForest) {
       const ringAlpha = Math.min(1, (introClock - 0.38) / 0.16) * (1 - 0.55 * e);
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
@@ -1830,43 +1921,35 @@ function drawTreeDetails(time) {
       ctx.restore();
     }
 
-    // 1.5 Lush Sculpted Evergreen Conifer Boughs & Cedar Trunk (depth-sorted back-to-front!)
-    const pineAlphaFactor = 1 - 0.85 * e;
-    if (pineAlphaFactor > 0.04) {
-      const sortedPine = [];
-      for (let i = 0; i < pineFoliage.length; i++) {
-        const pf = pineFoliage[i];
-        if (introClock < pf.revealAt) continue;
-        const pop = Math.min(1, (introClock - pf.revealAt) / 0.08);
-        const px = e > 0 && pf.gx !== undefined ? pf.x + (pf.gx - pf.x) * e : pf.x;
-        const py = e > 0 && pf.gy !== undefined ? pf.y + (pf.gy - pf.y) * e : pf.y;
-        const pz = e > 0 && pf.gz !== undefined ? pf.z + (pf.gz - pf.z) * e : pf.z;
-        const p = project(px, py, pz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
-        if (p) sortedPine.push({ pf, p, pop });
-      }
-      sortedPine.sort((a, b) => b.p.depth - a.p.depth);
-      ctx.save();
-      for (let i = 0; i < sortedPine.length; i++) {
-        const { pf, p, pop } = sortedPine[i];
-        const easePop = pop < 1 ? 1 - Math.pow(1 - pop, 3) : 1;
-        if (pf.type === 'trunk') {
-          if (e > 0.7) continue;
-          ctx.globalAlpha = 0.88 * easePop * (1 - e * 1.3);
-          const rw = pf.radius * p.scale * easePop, rh = pf.h * p.scale;
-          const tg = ctx.createLinearGradient(p.sx - rw, p.sy, p.sx + rw, p.sy);
-          tg.addColorStop(0, '#1f1008'); tg.addColorStop(0.4, '#472816'); tg.addColorStop(1, '#1a0c05');
-          ctx.fillStyle = tg; ctx.fillRect(p.sx - rw, p.sy - rh * 0.5, rw * 2, rh);
-        } else {
-          ctx.globalAlpha = 0.88 * easePop * pineAlphaFactor;
-          const bw = pf.w * p.scale * easePop * (1 - 0.35 * e);
-          const bh = pf.h * p.scale * easePop * (1 - 0.35 * e);
-          ctx.drawImage(getPineBough(pf.baseColor, pf.midColor, pf.tipColor, pf.frost), p.sx - bw * 0.5, p.sy - bh * 0.38, bw, bh);
-        }
-      }
-      ctx.restore();
+    // 1.5 Shimmering Emerald Pine-Needle Tree & Cedar Trunk (STAYS INTACT IN CENTER EVEN IN GALAXY MODE like screenshot #2!)
+    const sortedPine = [];
+    for (let i = 0; i < pineFoliage.length; i++) {
+      const pf = pineFoliage[i];
+      if (introClock < pf.revealAt) continue;
+      const pop = Math.min(1, (introClock - pf.revealAt) / 0.08);
+      const p = project(pf.x, pf.y, pf.z, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+      if (p) sortedPine.push({ pf, p, pop });
     }
+    sortedPine.sort((a, b) => b.p.depth - a.p.depth);
+    ctx.save();
+    for (let i = 0; i < sortedPine.length; i++) {
+      const { pf, p, pop } = sortedPine[i];
+      const easePop = pop < 1 ? 1 - Math.pow(1 - pop, 3) : 1;
+      if (pf.type === 'trunk') {
+        ctx.globalAlpha = 0.88 * easePop;
+        const rw = pf.radius * p.scale * easePop, rh = pf.h * p.scale;
+        const tg = ctx.createLinearGradient(p.sx - rw, p.sy, p.sx + rw, p.sy);
+        tg.addColorStop(0, '#1f1008'); tg.addColorStop(0.4, '#472816'); tg.addColorStop(1, '#1a0c05');
+        ctx.fillStyle = tg; ctx.fillRect(p.sx - rw, p.sy - rh * 0.5, rw * 2, rh);
+      } else {
+        ctx.globalAlpha = 0.82 * easePop;
+        const bw = pf.w * p.scale * easePop;
+        ctx.drawImage(getPineBough(pf.baseColor, pf.midColor, pf.tipColor, pf.frost), p.sx - bw * 0.5, p.sy - bw * 0.45, bw, bw);
+      }
+    }
+    ctx.restore();
 
-    // 2. Frosted Starlight Micro-Particles (morphs into swirling Galaxy Nebula when e -> 1!)
+    // 2. Soft Circular Glowing Starlight Micro-Particles (ZERO blocky fillRect squares!)
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
     for (let i = 0; i < dustParticles.length; i++) {
@@ -1884,58 +1967,71 @@ function drawTreeDetails(time) {
       else if (lightMode === 1) breath = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.sin(time * 3.8 - d.u * 14), 2);
       else breath = 0.88;
 
-      const sz = d.size * p.scale * pop * (1 + 0.35 * e);
+      const sz = d.size * p.scale * pop;
       if (d.isSparkle) {
-        const gs = sz * (1.8 + 0.8 * breath);
+        const gs = sz * (1.7 + 0.7 * breath);
         ctx.globalAlpha = (0.55 + 0.45 * breath) * pop;
         ctx.drawImage(getGlowSprite(d.color), p.sx - gs, p.sy - gs, gs * 2, gs * 2);
       } else {
-        ctx.globalAlpha = (0.35 + 0.65 * breath) * pop;
-        ctx.fillStyle = d.color;
-        ctx.fillRect(p.sx - sz * 0.5, p.sy - sz * 0.5, sz, sz);
+        const ds = Math.max(2.0, sz * 1.9);
+        ctx.globalAlpha = (0.38 + 0.62 * breath) * pop;
+        ctx.drawImage(getSoftDotSprite(d.color), p.sx - ds * 0.5, p.sy - ds * 0.5, ds, ds);
       }
     }
     ctx.restore();
 
-    // 3. Continuous Luminous Spiral Ribbon -> unwinds into 3 glowing tilted orbital rings in Galaxy Mode!
-    const ribbonProg = Math.max(0, Math.min(1, (introClock - 0.40) / 0.48));
+    // 3. Dual Wide Glossy 3D Satin Ribbon Bands: Champagne Gold + Deep Crimson Red (exact look of screenshot #2!)
+    const ribbonProg = Math.max(0, Math.min(1, (introClock - 0.32) / 0.52));
     const maxRibbonIdx = Math.floor(ribbonProg * (ribbonPoints.length - 1));
     if (maxRibbonIdx > 1) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      const segSize = Math.floor(ribbonPoints.length / 3);
-      ctx.beginPath();
-      for (let i = 0; i <= maxRibbonIdx; i++) {
-        const rp = ribbonPoints[i];
-        const rx = e > 0 ? rp.x + (rp.gx - rp.x) * e : rp.x;
-        const ry = e > 0 ? rp.y + (rp.gy - rp.y) * e : rp.y;
-        const rz = e > 0 ? rp.z + (rp.gz - rp.z) * e : rp.z;
-        const p = project(rx, ry, rz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
-        if (!p) continue;
-        const splitJump = e > 0.25 && i > 0 && (i % segSize === 0);
-        if (i === 0 || splitJump) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
-      }
-      ctx.strokeStyle = currentTheme.ribbonGlow;
-      ctx.lineWidth = (4.6 - 1.2 * e) * baseScale; ctx.globalAlpha = 0.36 + 0.14 * e;
-      ctx.stroke();
-
-      ctx.strokeStyle = currentTheme.ribbon;
-      ctx.lineWidth = 1.7 * baseScale; ctx.globalAlpha = 0.94;
-      ctx.stroke();
-
-      if (ribbonProg < 0.99 && e < 0.1) {
-        const head = ribbonPoints[maxRibbonIdx];
-        const hp = project(head.x, head.y, head.z, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
-        if (hp) {
-          const hs = 18 * hp.scale; ctx.globalAlpha = 1;
-          ctx.drawImage(getGlowSprite('#ffffff'), hp.sx - hs, hp.sy - hs, hs * 2, hs * 2);
+      const drawSatinBand = (pts, outerCol, mainCol, sheenCol, baseW) => {
+        ctx.save();
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        const halfIdx = Math.floor(pts.length / 2);
+        ctx.beginPath();
+        for (let i = 0; i <= maxRibbonIdx; i++) {
+          const rp = pts[i];
+          const rx = e > 0 ? rp.x + (rp.gx - rp.x) * e : rp.x;
+          const ry = e > 0 ? rp.y + (rp.gy - rp.y) * e : rp.y;
+          const rz = e > 0 ? rp.z + (rp.gz - rp.z) * e : rp.z;
+          const p = project(rx, ry, rz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+          if (!p) continue;
+          const splitJump = e > 0.18 && i === halfIdx;
+          if (i === 0 || splitJump) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
         }
+        // Soft outer glow
+        ctx.strokeStyle = outerCol;
+        ctx.lineWidth = (baseW * 1.65) * baseScale; ctx.globalAlpha = 0.28 + 0.12 * e;
+        ctx.stroke();
+        // Rich solid satin body
+        ctx.strokeStyle = mainCol;
+        ctx.lineWidth = baseW * baseScale; ctx.globalAlpha = 0.88;
+        ctx.stroke();
+        // Bright metallic center specular sheen
+        ctx.strokeStyle = sheenCol;
+        ctx.lineWidth = (baseW * 0.28) * baseScale; ctx.globalAlpha = 0.82;
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      const bandW = 4.2 + 3.4 * e;
+      drawSatinBand(ribbonPoints, 'rgba(245, 158, 11, 0.7)', '#d9a441', '#fef9c3', bandW);
+      drawSatinBand(ribbonPoints2, 'rgba(185, 28, 28, 0.75)', '#b91c1c', '#fca5a5', bandW * 0.88);
+
+      // Subtle outer ethereal mist ring in Galaxy Mode (like screenshot #2's faint white sweeping arc!)
+      if (e > 0.15) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(226, 240, 255, 0.18)';
+        ctx.lineWidth = 1.6 * baseScale;
+        ctx.globalAlpha = e * 0.75;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy + 4, 345 * baseScale, 175 * baseScale, -0.14, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
-      ctx.restore();
     }
 
-    // 4. Depth-Sorted Detailed Hanging Ornaments, Base Gifts & Floating Polaroid Memory Cards!
+    // 4. Depth-Sorted 3D Ornaments, Tilted Gifts, Floating Serif Words & Refined Polaroid Memory Cards!
     const sortedProps = [];
     projectedGifts.length = 0;
     projectedCards.length = 0;
@@ -1958,14 +2054,23 @@ function drawTreeDetails(time) {
       const p = project(gx, gy, gz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
       if (p) sortedProps.push({ type: 'gift', it: g, p, pop });
     }
-    // Floating 3D Polaroid Memory Cards (orbiting gently in Tree Mode, expanding in Galaxy Mode!)
+    // Floating 3D Serif Words in Galaxy Mode (MAGIC, JOY, LOVE, MEMORIES, CHRISTMAS!)
+    if (e > 0.08) {
+      for (const fw of floatingWords) {
+        const a = fw.angle + time * 0.11;
+        const wx = Math.cos(a) * fw.r, wz = Math.sin(a) * fw.r;
+        const p = project(wx, fw.y + Math.sin(time + fw.angle) * 6, wz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+        if (p) sortedProps.push({ type: 'word', it: fw, p, pop: e });
+      }
+    }
+    // Refined Floating 3D Polaroid Memory Cards (clean landscape framing like screenshot #2!)
     if (introClock > 0.74 && memoryCards.length > 0) {
       const memPop = Math.min(1, (introClock - 0.74) / 0.18);
       for (let i = 0; i < memoryCards.length; i++) {
         const mc = memoryCards[i];
-        const a = mc.angle + time * (0.14 + 0.10 * e);
+        const a = mc.angle + time * (0.14 + 0.08 * e);
         const rad = mc.treeR + (mc.galaxyR - mc.treeR) * e;
-        const cyPos = (mc.treeY + (mc.galaxyY - mc.treeY) * e) + Math.sin(time * 1.4 + mc.bobPhase) * (7 + 6 * e);
+        const cyPos = (mc.treeY + (mc.galaxyY - mc.treeY) * e) + Math.sin(time * 1.4 + mc.bobPhase) * (6 + 5 * e);
         const mx = Math.cos(a) * rad, mz = Math.sin(a) * rad;
         const p = project(mx, cyPos, mz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
         if (p) sortedProps.push({ type: 'card', it: mc, idx: i, p, pop: memPop });
@@ -1978,20 +2083,29 @@ function drawTreeDetails(time) {
       if (item.type === 'gift') {
         const g = item.it;
         const gw = g.w * item.p.scale * easePop, gh = g.h * item.p.scale * easePop;
-        drawGift(item.p.sx, item.p.sy, gw, gh, g.pal, g.bounce * item.p.scale);
+        drawGift(item.p.sx, item.p.sy, gw, gh, g.pal, g.bounce * item.p.scale, g.tilt * e, e);
         projectedGifts.push({ it: g, sx: item.p.sx, sy: item.p.sy, w: gw, h: gh });
+      } else if (item.type === 'word') {
+        ctx.save();
+        const fontSz = Math.max(11, Math.min(24, 17 * item.p.scale));
+        ctx.font = `500 ${fontSz.toFixed(1)}px Georgia, "Times New Roman", serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fef3c7';
+        ctx.globalAlpha = Math.min(0.82, easePop * 0.78);
+        ctx.fillText(item.it.text, item.p.sx, item.p.sy);
+        ctx.restore();
       } else if (item.type === 'card') {
         const mc = item.it;
-        const cardW = (44 + 44 * e) * item.p.scale * easePop;
-        const cardH = cardW * 1.12;
-        const depthFade = Math.max(0.42, Math.min(1, 1.15 - (item.p.depth - 420) / 760));
-        const alpha = (0.76 + 0.24 * e) * easePop * depthFade;
-        const wobbleTilt = mc.tilt + Math.sin(time * 1.2 + mc.bobPhase) * 0.035;
+        const cardW = (42 + 24 * e) * item.p.scale * easePop;
+        const cardH = cardW * 0.94;
+        const depthFade = Math.max(0.48, Math.min(1, 1.15 - (item.p.depth - 420) / 760));
+        const alpha = (0.82 + 0.18 * e) * easePop * depthFade;
+        const wobbleTilt = mc.tilt + Math.sin(time * 1.2 + mc.bobPhase) * 0.03;
         drawPolaroidIn3D(item.p.sx, item.p.sy, cardW, cardH, mc, alpha, wobbleTilt);
         projectedCards.push({ idx: item.idx, sx: item.p.sx, sy: item.p.sy, w: cardW, h: cardH });
       } else {
         const o = item.it;
-        const sz = o.size * item.p.scale * easePop * (1 - 0.12 * e);
+        const sz = o.size * item.p.scale * easePop * (1 + 0.16 * e);
         let spr = null;
         if (o.kind === 'ginger') spr = getGingerbreadSprite();
         else if (o.kind === 'bell') spr = getBellSprite();
@@ -1999,15 +2113,18 @@ function drawTreeDetails(time) {
         else if (o.kind === 'candy') spr = getCandyCaneSprite();
         else if (o.kind === 'bowRed') spr = getBowSprite('red');
         else if (o.kind === 'bowGreen') spr = getBowSprite('green');
+        else if (o.kind === 'bowWhite') spr = getBowSprite('white');
+        else if (o.kind === 'crystal') spr = getCrystalSprite();
+        else if (o.kind === 'bubble') spr = getBubbleSprite();
         else if (o.kind === 'miniGift') spr = getMiniGiftSprite();
         else if (o.kind === 'snowflake') spr = getSnowflakeSprite(o.spinPhase > 3.1 ? 1 : 0);
         else if (o.kind === 'goldStar') spr = getGoldStarSprite();
         else spr = getBaubleSprite(o.kind);
         if (spr) {
-          if (o.kind === 'snowflake') {
+          if (o.kind === 'snowflake' || o.kind === 'crystal') {
             ctx.save();
             ctx.translate(item.p.sx, item.p.sy);
-            ctx.rotate(time * 0.65 + o.spinPhase);
+            ctx.rotate(time * (o.kind === 'snowflake' ? 0.65 : 0.35) + o.spinPhase);
             ctx.drawImage(spr, -sz * 0.5, -sz * 0.5, sz, sz);
             ctx.restore();
           } else {
@@ -2017,12 +2134,11 @@ function drawTreeDetails(time) {
       }
     }
 
-    // 5. Diamond Starburst Topper blooms when ribbon reaches the peak (glides to galaxy heart in Galaxy Mode!)
-    if (introClock > 0.85) {
-      const starPop = Math.min(1, (introClock - 0.85) / 0.12);
-      const starY = (TREE_TOP - 4) * (1 - e) + (-10) * e;
-      const sp = project(0, starY, 0, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
-      if (sp) drawDiamondStar(sp.sx, sp.sy, sp.scale * (1 + 0.25 * e), 1 - Math.pow(1 - starPop, 3));
+    // 5. Golden 5-Point Star Topper stays proudly atop the intact center Christmas tree!
+    if (introClock > 0.72) {
+      const starPop = Math.min(1, (introClock - 0.72) / 0.14);
+      const sp = project(0, TREE_TOP - 4, 0, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+      if (sp) drawDiamondStar(sp.sx, sp.sy, sp.scale, 1 - Math.pow(1 - starPop, 3));
     }
 
     // 6. Snowfall: Tumbling 6-Pointed Crystalline Snowflakes (雪花片) + Soft Snow Dots!
