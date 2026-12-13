@@ -192,6 +192,75 @@
     border: 1px dashed rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.05);
     color: #e2e8f0; font-size: 11.5px; cursor: pointer;
   }
+  .avatar-meta {
+    display: none; align-items: center; justify-content: space-between;
+    margin-top: 6px; padding: 5px 8px; border-radius: 7px;
+    background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(125, 211, 252, 0.28);
+    font-size: 11px; color: #bae6fd;
+  }
+  .avatar-meta.show { display: flex; }
+  .avatar-clear {
+    border: none; background: transparent; color: #fca5a5;
+    font-size: 11px; cursor: pointer; padding: 0 2px;
+  }
+
+  .share-box {
+    margin-top: 13px; padding-top: 12px;
+    border-top: 1px solid rgba(186, 230, 253, 0.16);
+  }
+  .share-primary-btn {
+    width: 100%; padding: 9px 12px; border-radius: 10px; border: none;
+    background: linear-gradient(135deg, #0ea5e9, #10b981);
+    color: #ffffff; font-size: 12.5px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 6px 18px rgba(14, 165, 233, 0.35);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .share-primary-btn:hover { filter: brightness(1.08); }
+  .share-primary-btn:active { transform: scale(0.98); }
+  .share-sub-row {
+    display: flex; gap: 6px; margin-top: 7px;
+  }
+  .share-sub-btn {
+    flex: 1; padding: 6px 8px; border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.06);
+    color: #cbd5e1; font-size: 11.5px; cursor: pointer;
+  }
+  .share-sub-btn:hover { background: rgba(255, 255, 255, 0.14); color: #f8fafc; }
+  .share-link-wrap {
+    display: none; margin-top: 8px;
+  }
+  .share-link-wrap.show { display: block; }
+  .share-link-input {
+    width: 100%; padding: 6px 8px; border-radius: 7px;
+    border: 1px solid rgba(125, 211, 252, 0.35); background: rgba(15, 23, 42, 0.85);
+    color: #bae6fd; font-size: 11px; outline: none;
+  }
+  .share-link-tip {
+    margin-top: 4px; font-size: 10.5px; color: #94a3b8; line-height: 1.4;
+  }
+
+  .toast-banner {
+    position: absolute; top: 20px; left: 50%; transform: translateX(-50%) translateY(-10px);
+    padding: 8px 16px; border-radius: 999px;
+    background: rgba(6, 18, 34, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(110, 231, 183, 0.48); color: #ecfdf5;
+    font-size: 12.5px; font-weight: 500; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+    z-index: 40; opacity: 0; pointer-events: none; white-space: nowrap;
+    max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .toast-banner.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .exit-preview-btn {
+    position: absolute; top: 18px; right: 18px; z-index: 35;
+    display: none; border: 1px solid rgba(125, 211, 252, 0.35);
+    background: rgba(6, 13, 26, 0.72); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    color: #e0f2fe; padding: 7px 14px; border-radius: 999px;
+    font-size: 12px; font-weight: 500; cursor: pointer;
+  }
+  .exit-preview-btn.show { display: inline-flex; align-items: center; gap: 4px; }
+
+  body.gift-mode .creator-only { display: none !important; }
 
   .hint {
     position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%);
@@ -229,9 +298,11 @@
     <div class="hero-blessing" id="blessingDisplay">祝你天天开心，平安喜乐 ✨</div>
   </div>
 
-  <button class="panel-toggle" id="panelToggle">✨ 定制</button>
+  <button class="panel-toggle creator-only" id="panelToggle">✨ 定制</button>
+  <button class="exit-preview-btn" id="exitPreviewBtn">✏️ 返回定制</button>
+  <div class="toast-banner" id="toastBanner"></div>
 
-  <div class="drawer hidden" id="drawer">
+  <div class="drawer hidden creator-only" id="drawer">
     <h2>星尘配色主题</h2>
     <div class="swatches" id="themeSwatches"></div>
 
@@ -242,6 +313,10 @@
     <div class="pill-group" id="qualityPills"></div>
 
     <h2>专属署名与祝福</h2>
+    <div class="field">
+      <label>顶部标题</label>
+      <input type="text" id="titleInput" value="Merry Christmas" maxlength="28" />
+    </div>
     <div class="field">
       <label>名字</label>
       <input type="text" id="nameInput" value="圣诞快乐" maxlength="20" />
@@ -257,10 +332,28 @@
       <button class="emoji-opt" data-emoji="🎅">🎅</button>
       <button class="emoji-opt" data-emoji="🦌">🦌</button>
       <button class="emoji-opt" data-emoji="🎁">🎁</button>
+      <button class="emoji-opt" data-emoji="❄️">❄️</button>
+      <button class="emoji-opt" data-emoji="⛄">⛄</button>
       <label class="upload-btn">
         上传照片
         <input type="file" id="avatarUpload" accept="image/*" style="display:none" />
       </label>
+    </div>
+    <div class="avatar-meta" id="avatarMeta">
+      <span>✅ 已选照片 · 将自动打包进链接</span>
+      <button class="avatar-clear" id="avatarClear" type="button">清除</button>
+    </div>
+
+    <div class="share-box">
+      <button class="share-primary-btn" id="btnCopyGiftLink" type="button">🎁 复制专属链接发送给TA</button>
+      <div class="share-sub-row">
+        <button class="share-sub-btn" id="btnPreviewGift" type="button">👀 预览对方视角</button>
+        <button class="share-sub-btn" id="btnResetCustom" type="button">↺ 恢复默认</button>
+      </div>
+      <div class="share-link-wrap" id="shareLinkWrap">
+        <input class="share-link-input" id="shareLinkInput" type="text" readonly />
+        <div class="share-link-tip" id="shareLinkTip">直接粘贴发给微信好友，对方点开即看你定制好的专属圣诞树（已隐藏定制面板）。</div>
+      </div>
     </div>
   </div>
 
@@ -273,6 +366,7 @@
     <button class="q-btn active" id="btnAutoSpin">🔄 自动旋转</button>
     <button class="q-btn active" id="btnMusic">🎵 音乐盒</button>
     <button class="q-btn" id="btnReplay">✨ 重播开场</button>
+    <button class="q-btn creator-only" id="btnShareQuick">🎁 发送给TA</button>
     <button class="q-btn" id="btnSave">📸 保存</button>
   </div>
 </div>
@@ -1234,8 +1328,194 @@ function drawTreeDetails(time) {
   window.addEventListener('keydown', unlockAudio, { once: true });
   stepMusic();
 
-  // --- UI Controls ---
+  // --- UI Controls & Customizable Gift Sharing ---
+  const DEFAULT_SHARE_BASE = 'https://lucaskevinsd-glitch.github.io/tree/';
+  const DRAFT_KEY = 'aurora_christmas_tree_draft_v1';
+  const DEFAULTS = {
+    title: 'Merry Christmas',
+    name: '圣诞快乐',
+    blessing: '祝你天天开心，平安喜乐 ✨',
+    avatarEmoji: '🎄'
+  };
+
   const drawer = document.getElementById('drawer');
+  const titleInput = document.getElementById('titleInput');
+  const nameInput = document.getElementById('nameInput');
+  const blessingInput = document.getElementById('blessingInput');
+  const titleDisplay = document.getElementById('titleDisplay');
+  const nameDisplay = document.getElementById('nameDisplay');
+  const blessingDisplay = document.getElementById('blessingDisplay');
+  const avatarDisplay = document.getElementById('avatarDisplay');
+  const avatarRow = document.getElementById('avatarRow');
+  const avatarUpload = document.getElementById('avatarUpload');
+  const avatarMeta = document.getElementById('avatarMeta');
+  const avatarClear = document.getElementById('avatarClear');
+  const shareLinkWrap = document.getElementById('shareLinkWrap');
+  const shareLinkInput = document.getElementById('shareLinkInput');
+  const shareLinkTip = document.getElementById('shareLinkTip');
+  const toastBanner = document.getElementById('toastBanner');
+  const exitPreviewBtn = document.getElementById('exitPreviewBtn');
+
+  let isGiftMode = false;
+  let isPreviewingGift = false;
+  let avatarState = { type: 'emoji', value: DEFAULTS.avatarEmoji };
+  let toastTimer = null;
+
+  function showToast(msg, duration = 2600) {
+    toastBanner.textContent = msg;
+    toastBanner.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastBanner.classList.remove('show'), duration);
+  }
+
+  function updateDocTitle() {
+    const n = (nameInput.value || '').trim();
+    const t = (titleInput.value || DEFAULTS.title).trim();
+    document.title = n && n !== DEFAULTS.name ? `${n} · ${t}` : `极光星辰 3D 圣诞树 · ${t}`;
+  }
+
+  function renderAvatar() {
+    if (avatarState.type === 'image' && avatarState.value) {
+      avatarDisplay.innerHTML = '';
+      const img = document.createElement('img');
+      img.src = avatarState.value;
+      img.alt = 'avatar';
+      avatarDisplay.appendChild(img);
+      avatarRow.querySelectorAll('.emoji-opt').forEach(el => el.classList.remove('active'));
+      avatarMeta.classList.add('show');
+    } else {
+      const em = avatarState.value || DEFAULTS.avatarEmoji;
+      avatarDisplay.textContent = em;
+      avatarRow.querySelectorAll('.emoji-opt').forEach(el => {
+        el.classList.toggle('active', el.dataset.emoji === em);
+      });
+      avatarMeta.classList.remove('show');
+    }
+  }
+
+  function encodePayload(obj) {
+    const json = JSON.stringify(obj);
+    const bytes = new TextEncoder().encode(json);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodePayload(str) {
+    const pad = str.length % 4 === 0 ? '' : '='.repeat(4 - (str.length % 4));
+    const b64 = str.replace(/-/g, '+').replace(/_/g, '/') + pad;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function collectConfig() {
+    const cfg = {
+      n: (nameInput.value || DEFAULTS.name).trim() || DEFAULTS.name,
+      m: blessingInput.value
+    };
+    const t = (titleInput.value || DEFAULTS.title).trim() || DEFAULTS.title;
+    if (t !== DEFAULTS.title) cfg.t = t;
+    if (currentTheme.id !== THEMES[0].id) cfg.th = currentTheme.id;
+    if (currentBg.id !== BACKGROUNDS[0].id) cfg.bg = currentBg.id;
+    if (avatarState.type === 'image' && avatarState.value) {
+      cfg.ai = avatarState.value;
+    } else if (avatarState.value && avatarState.value !== DEFAULTS.avatarEmoji) {
+      cfg.ae = avatarState.value;
+    }
+    if (lightMode !== 0) cfg.lm = lightMode;
+    if (!santaLoop) cfg.sl = 0;
+    if (!autoFireworks) cfg.fw = 0;
+    if (!autoSpin) cfg.sp = 0;
+    return cfg;
+  }
+
+  function saveDraft() {
+    if (isGiftMode) return;
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(collectConfig())); } catch (_) {}
+  }
+
+  function buildGiftUrl() {
+    const base = (window.location.protocol === 'http:' || window.location.protocol === 'https:')
+      ? (window.location.origin + window.location.pathname)
+      : DEFAULT_SHARE_BASE;
+    return `${base}#g=${encodePayload(collectConfig())}`;
+  }
+
+  async function copyTextReliable(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {}
+    }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function compressAvatarFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('read failed'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('image decode failed'));
+        img.onload = () => {
+          const side = Math.min(img.width, img.height);
+          const sx = (img.width - side) / 2;
+          const sy = (img.height - side) / 2;
+
+          const probe = document.createElement('canvas');
+          probe.width = probe.height = 2;
+          const useWebp = probe.toDataURL('image/webp').startsWith('data:image/webp');
+          const mimes = useWebp ? ['image/webp', 'image/jpeg'] : ['image/jpeg'];
+          const attempts = [
+            [96, 0.76],
+            [88, 0.68],
+            [76, 0.60],
+            [64, 0.54],
+            [56, 0.48]
+          ];
+
+          let best = '';
+          for (const [size, q] of attempts) {
+            const c = document.createElement('canvas');
+            c.width = c.height = size;
+            const g = c.getContext('2d');
+            g.imageSmoothingEnabled = true;
+            g.imageSmoothingQuality = 'high';
+            g.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+            for (const mime of mimes) {
+              const out = c.toDataURL(mime, q);
+              if (!best || out.length < best.length) best = out;
+              if (out.length <= 3400) {
+                resolve(out);
+                return;
+              }
+            }
+          }
+          resolve(best);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   document.getElementById('panelToggle').addEventListener('click', () => { unlockAudio(); drawer.classList.toggle('hidden'); });
 
   const swatchEl = document.getElementById('themeSwatches');
@@ -1245,7 +1525,7 @@ function drawTreeDetails(time) {
     b.style.background = t.swatch; b.title = t.name;
     b.addEventListener('click', () => {
       currentTheme = t; swatchEl.querySelectorAll('.swatch').forEach(el => el.classList.remove('active'));
-      b.classList.add('active'); buildScene();
+      b.classList.add('active'); buildScene(); saveDraft();
     });
     swatchEl.appendChild(b);
   });
@@ -1256,6 +1536,7 @@ function drawTreeDetails(time) {
     b.className = 'pill' + (idx === 0 ? ' active' : ''); b.textContent = bg.name;
     b.addEventListener('click', () => {
       currentBg = bg; bgEl.querySelectorAll('.pill').forEach(el => el.classList.remove('active')); b.classList.add('active');
+      saveDraft();
     });
     bgEl.appendChild(b);
   });
@@ -1271,71 +1552,67 @@ function drawTreeDetails(time) {
     qEl.appendChild(b);
   });
 
-  document.getElementById('nameInput').addEventListener('input', (e) => {
-    document.getElementById('nameDisplay').textContent = e.target.value || '圣诞快乐';
+  titleInput.addEventListener('input', (e) => {
+    titleDisplay.textContent = e.target.value || DEFAULTS.title;
+    updateDocTitle(); saveDraft();
   });
-  document.getElementById('blessingInput').addEventListener('input', (e) => {
-    document.getElementById('blessingDisplay').textContent = e.target.value;
+  nameInput.addEventListener('input', (e) => {
+    nameDisplay.textContent = e.target.value || DEFAULTS.name;
+    updateDocTitle(); saveDraft();
+  });
+  blessingInput.addEventListener('input', (e) => {
+    blessingDisplay.textContent = e.target.value;
+    saveDraft();
   });
 
-  // Support URL query params for easy personalized sharing (?name=xxx&msg=xxx&theme=emerald)
-  const params = new URLSearchParams(window.location.search);
-  const qName = params.get('name');
-  const qMsg = params.get('msg');
-  const qTheme = params.get('theme');
-  if (qName) {
-    document.getElementById('nameInput').value = qName;
-    document.getElementById('nameDisplay').textContent = qName;
-  }
-  if (qMsg) {
-    document.getElementById('blessingInput').value = qMsg;
-    document.getElementById('blessingDisplay').textContent = qMsg;
-  }
-  if (qTheme) {
-    const idx = THEMES.findIndex(t => t.id === qTheme);
-    if (idx >= 0) {
-      currentTheme = THEMES[idx];
-      swatchEl.querySelectorAll('.swatch').forEach((el, i) => el.classList.toggle('active', i === idx));
-      buildScene();
-    }
-  }
-
-  const avatarDisplay = document.getElementById('avatarDisplay');
-  const avatarRow = document.getElementById('avatarRow');
   avatarRow.querySelectorAll('.emoji-opt').forEach(btn => {
     btn.addEventListener('click', () => {
-      avatarRow.querySelectorAll('.emoji-opt').forEach(el => el.classList.remove('active'));
-      btn.classList.add('active'); avatarDisplay.textContent = btn.dataset.emoji;
+      avatarState = { type: 'emoji', value: btn.dataset.emoji };
+      renderAvatar(); saveDraft();
     });
   });
-  document.getElementById('avatarUpload').addEventListener('change', (e) => {
+  avatarUpload.addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0]; if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      avatarDisplay.innerHTML = `<img src="${reader.result}" alt="avatar" />`;
-      avatarRow.querySelectorAll('.emoji-opt').forEach(el => el.classList.remove('active'));
-    };
-    reader.readAsDataURL(file);
+    try {
+      const dataUrl = await compressAvatarFile(file);
+      avatarState = { type: 'image', value: dataUrl };
+      renderAvatar(); saveDraft();
+      showToast('✅ 头像已设置并压缩，复制链接即可一起发送');
+    } catch (_) {
+      showToast('⚠️ 图片读取失败，请换一张照片试试');
+    } finally {
+      avatarUpload.value = '';
+    }
+  });
+  avatarClear.addEventListener('click', () => {
+    avatarState = { type: 'emoji', value: DEFAULTS.avatarEmoji };
+    renderAvatar(); saveDraft();
   });
 
   const LIGHT_LABELS = ['💡 暖灯呼吸', '✨ 流光波浪', '🕯️ 温馨常亮'];
   const btnLights = document.getElementById('btnLights');
-  btnLights.addEventListener('click', () => { lightMode = (lightMode + 1) % 3; btnLights.textContent = LIGHT_LABELS[lightMode]; });
+  btnLights.addEventListener('click', () => {
+    lightMode = (lightMode + 1) % 3; btnLights.textContent = LIGHT_LABELS[lightMode]; saveDraft();
+  });
 
   const btnSanta = document.getElementById('btnSanta');
   btnSanta.addEventListener('click', () => {
     santaLoop = !santaLoop; btnSanta.classList.toggle('active', santaLoop);
     if (santaLoop) { santaSleigh.active = true; santaSleigh.x = -120; santaSleigh.y = rand(H * 0.11, H * 0.24); }
+    saveDraft();
   });
 
   const btnFirework = document.getElementById('btnFirework');
   btnFirework.addEventListener('click', () => {
     autoFireworks = !autoFireworks; btnFirework.classList.toggle('active', autoFireworks);
     if (autoFireworks) { spawnFirework(); setTimeout(() => spawnFirework(), 260); }
+    saveDraft();
   });
 
   const btnAutoSpin = document.getElementById('btnAutoSpin');
-  btnAutoSpin.addEventListener('click', () => { autoSpin = !autoSpin; btnAutoSpin.classList.toggle('active', autoSpin); });
+  btnAutoSpin.addEventListener('click', () => {
+    autoSpin = !autoSpin; btnAutoSpin.classList.toggle('active', autoSpin); saveDraft();
+  });
 
   const btnMusic = document.getElementById('btnMusic');
   btnMusic.addEventListener('click', () => {
@@ -1350,6 +1627,150 @@ function drawTreeDetails(time) {
     link.download = 'aurora-christmas-tree.png';
     link.href = canvas.toDataURL('image/png');
     link.click();
+  });
+
+  function applyConfig(cfg, rebuild = true) {
+    if (!cfg || typeof cfg !== 'object') return;
+    const tVal = typeof cfg.t === 'string' && cfg.t.trim() ? cfg.t : DEFAULTS.title;
+    const nVal = typeof cfg.n === 'string' && cfg.n.trim() ? cfg.n : DEFAULTS.name;
+    const mVal = typeof cfg.m === 'string' ? cfg.m : DEFAULTS.blessing;
+
+    titleInput.value = tVal; titleDisplay.textContent = tVal;
+    nameInput.value = nVal; nameDisplay.textContent = nVal;
+    blessingInput.value = mVal; blessingDisplay.textContent = mVal;
+
+    let needRebuild = false;
+    const thId = cfg.th || THEMES[0].id;
+    const thIdx = THEMES.findIndex(t => t.id === thId);
+    if (thIdx >= 0 && THEMES[thIdx] !== currentTheme) {
+      currentTheme = THEMES[thIdx];
+      swatchEl.querySelectorAll('.swatch').forEach((el, i) => el.classList.toggle('active', i === thIdx));
+      needRebuild = true;
+    }
+
+    const bgId = cfg.bg || BACKGROUNDS[0].id;
+    const bgIdx = BACKGROUNDS.findIndex(b => b.id === bgId);
+    if (bgIdx >= 0) {
+      currentBg = BACKGROUNDS[bgIdx];
+      bgEl.querySelectorAll('.pill').forEach((el, i) => el.classList.toggle('active', i === bgIdx));
+    }
+
+    if (typeof cfg.ai === 'string' && cfg.ai.startsWith('data:image/')) {
+      avatarState = { type: 'image', value: cfg.ai };
+    } else if (typeof cfg.ae === 'string' && cfg.ae) {
+      avatarState = { type: 'emoji', value: cfg.ae };
+    } else {
+      avatarState = { type: 'emoji', value: DEFAULTS.avatarEmoji };
+    }
+    renderAvatar();
+
+    lightMode = (typeof cfg.lm === 'number' && cfg.lm >= 0 && cfg.lm <= 2) ? cfg.lm : 0;
+    btnLights.textContent = LIGHT_LABELS[lightMode];
+
+    santaLoop = cfg.sl !== 0;
+    btnSanta.classList.toggle('active', santaLoop);
+    if (!santaLoop) santaSleigh.active = false;
+
+    autoFireworks = cfg.fw !== 0;
+    btnFirework.classList.toggle('active', autoFireworks);
+
+    autoSpin = cfg.sp !== 0;
+    btnAutoSpin.classList.toggle('active', autoSpin);
+
+    updateDocTitle();
+    if (rebuild && needRebuild) buildScene();
+  }
+
+  async function handleGenerateShareLink() {
+    const url = buildGiftUrl();
+    shareLinkInput.value = url;
+    shareLinkWrap.classList.add('show');
+    const copied = await copyTextReliable(url);
+    if (copied) {
+      shareLinkTip.textContent = '✅ 已复制到剪贴板！直接粘贴发给微信好友，对方点开即看你定制好的专属版本。';
+      showToast('✅ 专属链接已复制！直接发给微信好友即可');
+    } else {
+      shareLinkTip.textContent = '请全选上方链接复制发给好友，对方点开即看你的专属定制版。';
+      shareLinkInput.focus();
+      shareLinkInput.select();
+      showToast('📋 专属链接已生成，请复制框内链接发送');
+    }
+  }
+
+  document.getElementById('btnCopyGiftLink').addEventListener('click', handleGenerateShareLink);
+  document.getElementById('btnShareQuick').addEventListener('click', async () => {
+    drawer.classList.remove('hidden');
+    await handleGenerateShareLink();
+  });
+  shareLinkInput.addEventListener('click', () => shareLinkInput.select());
+
+  document.getElementById('btnPreviewGift').addEventListener('click', () => {
+    isPreviewingGift = true;
+    drawer.classList.add('hidden');
+    document.body.classList.add('gift-mode');
+    exitPreviewBtn.classList.add('show');
+    resetIntro();
+    showToast('👀 当前为对方看到的专属视角');
+  });
+  exitPreviewBtn.addEventListener('click', () => {
+    isPreviewingGift = false;
+    document.body.classList.remove('gift-mode');
+    exitPreviewBtn.classList.remove('show');
+    drawer.classList.remove('hidden');
+  });
+
+  document.getElementById('btnResetCustom').addEventListener('click', () => {
+    try { localStorage.removeItem(DRAFT_KEY); } catch (_) {}
+    applyConfig({ n: DEFAULTS.name, m: DEFAULTS.blessing, t: DEFAULTS.title, th: THEMES[0].id, bg: BACKGROUNDS[0].id, ae: DEFAULTS.avatarEmoji }, true);
+    shareLinkWrap.classList.remove('show');
+    showToast('↺ 已恢复默认设置');
+  });
+
+  function loadInitialState() {
+    const hash = window.location.hash || '';
+    const match = hash.match(/[#&]g=([^&]+)/);
+    if (match && match[1]) {
+      try {
+        const cfg = decodePayload(match[1]);
+        isGiftMode = true;
+        document.body.classList.add('gift-mode');
+        drawer.classList.add('hidden');
+        applyConfig(cfg, true);
+        return;
+      } catch (_) {}
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const hasQuery = params.has('name') || params.has('msg') || params.has('theme') || params.has('bg') || params.has('title') || params.has('avatar');
+    if (hasQuery) {
+      applyConfig({
+        n: params.get('name') || DEFAULTS.name,
+        m: params.has('msg') ? params.get('msg') : DEFAULTS.blessing,
+        t: params.get('title') || DEFAULTS.title,
+        th: params.get('theme') || THEMES[0].id,
+        bg: params.get('bg') || BACKGROUNDS[0].id,
+        ae: params.get('avatar') || DEFAULTS.avatarEmoji
+      }, true);
+      if (params.get('gift') === '1') {
+        isGiftMode = true;
+        document.body.classList.add('gift-mode');
+      }
+      return;
+    }
+
+    try {
+      const saved = localStorage.getItem(DRAFT_KEY);
+      if (saved) applyConfig(JSON.parse(saved), true);
+    } catch (_) {}
+  }
+
+  loadInitialState();
+  window.addEventListener('hashchange', () => {
+    if (!isPreviewingGift) {
+      isGiftMode = false;
+      document.body.classList.remove('gift-mode');
+      loadInitialState();
+    }
   });
 })();
 </script>
