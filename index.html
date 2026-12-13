@@ -13,7 +13,7 @@
     width: 100%;
     height: 100%;
     overflow: hidden;
-    background: #030914;
+    background: #050c08;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
     color: #f8fafc;
     user-select: none;
@@ -77,9 +77,9 @@
     font-style: italic;
     font-weight: 400;
     font-size: clamp(32px, 4.8vw, 56px);
-    color: #f8fafc;
+    color: #fffbeb;
     letter-spacing: 0.03em;
-    text-shadow: 0 0 22px rgba(186, 230, 253, 0.55), 0 2px 14px rgba(0, 0, 0, 0.65);
+    text-shadow: 0 0 24px rgba(251, 191, 36, 0.58), 0 2px 14px rgba(0, 0, 0, 0.72);
     white-space: nowrap;
     margin-bottom: 18px;
   }
@@ -95,8 +95,8 @@
     height: 56px;
     border-radius: 50%;
     padding: 2px;
-    background: linear-gradient(135deg, #ffffff, #7dd3fc, #a7f3d0);
-    box-shadow: 0 0 20px rgba(125, 211, 252, 0.45);
+    background: linear-gradient(135deg, #fffbeb, #fde047, #34d399);
+    box-shadow: 0 0 22px rgba(251, 191, 36, 0.50);
     flex-shrink: 0;
   }
   .avatar-inner {
@@ -590,53 +590,60 @@ function drawTreeDetails(time) {
 
   const THEMES = [
     {
+      id: 'warmgold', name: '暖金回忆圣诞',
+      swatch: 'linear-gradient(135deg, #0d3b22, #eab308 56%, #fef3c7)',
+      needles: ['#062113', '#0d361f', '#174f2d', '#246b3e', '#3b8c52'],
+      dust: ['#ffffff', '#fffbeb', '#fef3c7', '#fde047', '#fbbf24', '#f59e0b'],
+      ribbon: '#fffbeb', ribbonGlow: '#f59e0b', baseRing: '#fde047', starGlow: '#fbbf24',
+      innerGlow: 'rgba(251, 191, 36, 0.24)'
+    },
+    {
       id: 'frost', name: '极光冰蓝松针',
       swatch: 'linear-gradient(135deg, #0d5c3e, #38bdf8 58%, #ffffff)',
       needles: ['#05261c', '#093d2c', '#0f573d', '#16734f', '#249466'],
       dust: ['#ffffff', '#e0f2fe', '#bae6fd', '#7dd3fc', '#6ee7b7', '#5eead4', '#a7f3d0'],
-      ribbon: '#e6f9ff', ribbonGlow: '#38bdf8', baseRing: '#7dd3fc', starGlow: '#7dd3fc'
+      ribbon: '#e6f9ff', ribbonGlow: '#38bdf8', baseRing: '#7dd3fc', starGlow: '#7dd3fc',
+      innerGlow: 'rgba(56, 189, 248, 0.20)'
     },
     {
       id: 'emerald', name: '经典翡翠松针',
       swatch: 'linear-gradient(135deg, #14532d, #10b981 55%, #fde047)',
       needles: ['#062413', '#0d3d21', '#155730', '#1d723f', '#2a8f50'],
       dust: ['#ecfdf5', '#a7f3d0', '#6ee7b7', '#34d399', '#10b981', '#fef08a'],
-      ribbon: '#fef9c3', ribbonGlow: '#fbbf24', baseRing: '#fde047', starGlow: '#fbbf24'
+      ribbon: '#fef9c3', ribbonGlow: '#fbbf24', baseRing: '#fde047', starGlow: '#fbbf24',
+      innerGlow: 'rgba(52, 211, 153, 0.20)'
     },
     {
       id: 'sakura', name: '樱花粉雪松',
       swatch: 'linear-gradient(135deg, #3b1c2e, #f472b6 55%, #fde68a)',
       needles: ['#1d2a24', '#2c3d34', '#4d2b3e', '#733856', '#9e4c73'],
       dust: ['#fff1f2', '#fbcfe8', '#f9a8d4', '#f472b6', '#fde68a', '#ffffff'],
-      ribbon: '#fff1f2', ribbonGlow: '#f472b6', baseRing: '#f9a8d4', starGlow: '#f472b6'
+      ribbon: '#fff1f2', ribbonGlow: '#f472b6', baseRing: '#f9a8d4', starGlow: '#f472b6',
+      innerGlow: 'rgba(244, 114, 182, 0.20)'
     },
     {
       id: 'champagne', name: '香槟暖金云杉',
       swatch: 'linear-gradient(135deg, #143826, #f59e0b 55%, #fef3c7)',
       needles: ['#092618', '#113b26', '#1a5236', '#256b47', '#36855a'],
       dust: ['#ffffff', '#fffbeb', '#fef3c7', '#fde68a', '#fbbf24', '#fed7aa'],
-      ribbon: '#fffbeb', ribbonGlow: '#f59e0b', baseRing: '#fcd34d', starGlow: '#fbbf24'
+      ribbon: '#fffbeb', ribbonGlow: '#f59e0b', baseRing: '#fcd34d', starGlow: '#fbbf24',
+      innerGlow: 'rgba(251, 191, 36, 0.22)'
     },
     {
       id: 'violet', name: '极光幻紫冷杉',
       swatch: 'linear-gradient(135deg, #132a36, #a855f7 55%, #38bdf8)',
       needles: ['#082429', '#0f3840', '#194d57', '#266570', '#39808c'],
       dust: ['#ffffff', '#f3e8ff', '#d8b4fe', '#c084fc', '#818cf8', '#67e8f9'],
-      ribbon: '#f5f3ff', ribbonGlow: '#a855f7', baseRing: '#c084fc', starGlow: '#c084fc'
-    },
-    {
-      id: 'warmgold', name: '暖金回忆圣诞',
-      swatch: 'linear-gradient(135deg, #123b26, #eab308 58%, #fef3c7)',
-      needles: ['#0a2617', '#133d25', '#1d5434', '#296e44', '#398a57'],
-      dust: ['#fffbeb', '#fef3c7', '#fde68a', '#fbbf24', '#f59e0b', '#fca5a5'],
-      ribbon: '#fef9c3', ribbonGlow: '#f59e0b', baseRing: '#fde047', starGlow: '#fbbf24'
+      ribbon: '#f5f3ff', ribbonGlow: '#a855f7', baseRing: '#c084fc', starGlow: '#c084fc',
+      innerGlow: 'rgba(168, 85, 247, 0.20)'
     }
   ];
 
   const BACKGROUNDS = [
-    { id: 'aurora', name: '北极光雪山', top: '#040914', mid: '#091a28', bot: '#071522', aurora: true },
-    { id: 'vivid', name: '紫绿极光', top: '#060714', mid: '#0d1629', bot: '#07121e', aurora: 'vivid' },
-    { id: 'starry', name: '深邃星空', top: '#02050d', mid: '#070f20', bot: '#050b16', aurora: false }
+    { id: 'warmforest', name: '暖金森林夜', top: '#050c08', mid: '#0d2318', bot: '#06110b', aurora: false, warmForest: true },
+    { id: 'aurora', name: '北极光雪山', top: '#040914', mid: '#091a28', bot: '#071522', aurora: true, warmForest: false },
+    { id: 'vivid', name: '紫绿极光', top: '#060714', mid: '#0d1629', bot: '#07121e', aurora: 'vivid', warmForest: false },
+    { id: 'starry', name: '深邃星空', top: '#02050d', mid: '#070f20', bot: '#050b16', aurora: false, warmForest: false }
   ];
 
   const QUALITIES = [
@@ -829,9 +836,10 @@ function drawTreeDetails(time) {
     const g = c.getContext('2d');
     const cx = S / 2, cy = S / 2 + 2, r = 13;
     g.fillStyle = '#eab308'; g.fillRect(cx - 3, cy - r - 3, 6, 4);
-    const baseHex = style === 'white' ? '#f1f5f9' : '#dc2626';
+    const baseHex = style === 'white' ? '#f8fafc' : (style === 'gold' ? '#f59e0b' : '#dc2626');
+    const darkHex = style === 'white' ? '#64748b' : (style === 'gold' ? '#78350f' : '#450a0a');
     const grad = g.createRadialGradient(cx - 4, cy - 4, 1, cx, cy, r);
-    grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.28, baseHex); grad.addColorStop(0.85, baseHex); grad.addColorStop(1, '#1e293b');
+    grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.28, style === 'gold' ? '#fef08a' : baseHex); grad.addColorStop(0.75, baseHex); grad.addColorStop(1, darkHex);
     g.fillStyle = grad; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
     if (style === 'redGold') {
       g.strokeStyle = '#fde047'; g.lineWidth = 2;
@@ -1304,11 +1312,11 @@ function drawTreeDetails(time) {
     }
 
     const ornTypes = [
-      'redGold', 'snowflake', 'goldStar', 'white', 'ginger', 'bell', 'stocking',
-      'candy', 'snowflake', 'bowRed', 'miniGift', 'goldStar', 'bowGreen', 'redGold'
+      'redGold', 'gold', 'snowflake', 'goldStar', 'white', 'gold', 'ginger', 'bell',
+      'stocking', 'redGold', 'candy', 'snowflake', 'bowRed', 'gold', 'miniGift', 'goldStar', 'bowGreen'
     ];
-    for (let i = 0; i < 38; i++) {
-      const p = 0.04 + (i / 37) * 0.86, u = 1 - p;
+    for (let i = 0; i < 48; i++) {
+      const p = 0.04 + (i / 47) * 0.86, u = 1 - p;
       const angle = p * Math.PI * 2 * turns + rand(-0.35, 0.35);
       const r = Math.pow(u, 0.94) * MAX_R * 1.02 + 5;
       const y = TREE_TOP + u * TREE_H + rand(-3, 5);
@@ -1420,6 +1428,32 @@ function drawTreeDetails(time) {
     bgCache.height = Math.max(1, Math.floor(H));
     const g = bgCache.getContext('2d');
 
+    if (currentBg.warmForest) {
+      // Warm Emerald-Gold Cinema Studio Backdrop (matches reference video 00:00 - 00:17!)
+      const bg = g.createRadialGradient(W * 0.5, H * 0.44, 20, W * 0.5, H * 0.48, Math.max(W, H) * 0.78);
+      bg.addColorStop(0, '#193b29');
+      bg.addColorStop(0.32, '#10291c');
+      bg.addColorStop(0.68, '#08160f');
+      bg.addColorStop(1, '#040906');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+      // Soft warm golden ambient haze behind tree
+      const haze = g.createRadialGradient(W * 0.5, H * 0.46, 10, W * 0.5, H * 0.46, Math.min(W, H) * 0.52);
+      haze.addColorStop(0, 'rgba(251, 191, 36, 0.16)');
+      haze.addColorStop(0.55, 'rgba(16, 185, 129, 0.06)');
+      haze.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = haze; g.fillRect(0, 0, W, H);
+
+      // Smooth warm reflective forest floor
+      const floorY = H * 0.72;
+      const floor = g.createLinearGradient(0, floorY, 0, H);
+      floor.addColorStop(0, 'rgba(10, 26, 18, 0)');
+      floor.addColorStop(0.28, 'rgba(13, 32, 22, 0.72)');
+      floor.addColorStop(1, 'rgba(4, 10, 7, 0.96)');
+      g.fillStyle = floor; g.fillRect(0, floorY, W, H - floorY);
+      return;
+    }
+
     const grad = g.createLinearGradient(0, 0, 0, H);
     grad.addColorStop(0, currentBg.top); grad.addColorStop(0.58, currentBg.mid); grad.addColorStop(1, currentBg.bot);
     g.fillStyle = grad; g.fillRect(0, 0, W, H);
@@ -1522,16 +1556,73 @@ function drawTreeDetails(time) {
     const groundProj = project(0, TREE_BASE + 12, 0, 1, 0, cosX, sinX, fov, baseScale, cx, cy);
     if (groundProj) {
       const gx = groundProj.sx, gy = groundProj.sy;
-      const poolR = 235 * groundProj.scale;
+      const poolR = 250 * groundProj.scale;
       const vis = Math.min(1, introClock / 0.5);
       const pool = ctx.createRadialGradient(gx, gy, 10, gx, gy, poolR);
-      pool.addColorStop(0, `rgba(125, 211, 252, ${(0.24 * vis).toFixed(2)})`);
-      pool.addColorStop(0.5, `rgba(52, 211, 153, ${(0.09 * vis).toFixed(2)})`);
-      pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
-      ctx.save(); ctx.translate(gx, gy); ctx.scale(1, 0.30);
+      if (currentBg.warmForest) {
+        pool.addColorStop(0, `rgba(254, 240, 138, ${(0.34 * vis).toFixed(2)})`);
+        pool.addColorStop(0.45, `rgba(245, 158, 11, ${(0.14 * vis).toFixed(2)})`);
+        pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      } else {
+        pool.addColorStop(0, `rgba(125, 211, 252, ${(0.24 * vis).toFixed(2)})`);
+        pool.addColorStop(0.5, `rgba(52, 211, 153, ${(0.09 * vis).toFixed(2)})`);
+        pool.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      }
+      ctx.save(); ctx.translate(gx, gy); ctx.scale(1, 0.28);
       ctx.fillStyle = pool; ctx.beginPath(); ctx.arc(0, 0, poolR, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
     }
+  }
+
+  // Sculpted 3D-Shaded Evergreen Inner Cone + Warm Volumetric Inner Glow (makes the tree solid & glowing like the video!)
+  function drawTreeInnerCore(cx, cy, baseScale, cosX, sinX, fov, e) {
+    const coreVis = Math.min(1, introClock / 0.55) * (1 - e * 1.15);
+    if (coreVis <= 0.02) return;
+    const pTop = project(0, TREE_TOP + 6, 0, 1, 0, cosX, sinX, fov, baseScale, cx, cy);
+    const pBot = project(0, TREE_BASE + 2, 0, 1, 0, cosX, sinX, fov, baseScale, cx, cy);
+    if (!pTop || !pBot) return;
+
+    const topY = pTop.sy, botY = pBot.sy, h = botY - topY;
+    const maxW = MAX_R * 0.90 * pBot.scale;
+
+    ctx.save();
+    ctx.globalAlpha = 0.92 * coreVis;
+    // Layered scalloped 8-tier pine silhouette so it unmistakably reads as a lush full evergreen Christmas tree!
+    const tierGrad = ctx.createLinearGradient(cx - maxW * 0.7, topY, cx + maxW * 0.7, botY);
+    tierGrad.addColorStop(0, currentTheme.needles[2]);
+    tierGrad.addColorStop(0.35, currentTheme.needles[1]);
+    tierGrad.addColorStop(1, currentTheme.needles[0]);
+    ctx.fillStyle = tierGrad;
+
+    const layers = 8;
+    for (let i = 0; i < layers; i++) {
+      const u0 = i / layers;
+      const u1 = (i + 1.25) / layers;
+      const y0 = topY + u0 * h * 0.92;
+      const y1 = topY + Math.min(1, u1) * h;
+      const wTop = (i === 0 ? 0 : Math.pow(u0, 0.92) * maxW * 0.62);
+      const wBot = Math.pow(Math.min(1, u1), 0.92) * maxW;
+      ctx.beginPath();
+      ctx.moveTo(cx - wTop, y0);
+      ctx.lineTo(cx + wTop, y0);
+      ctx.quadraticCurveTo(cx + wBot * 0.95, y0 + (y1 - y0) * 0.72, cx + wBot, y1 - 4);
+      ctx.quadraticCurveTo(cx, y1 + 10, cx - wBot, y1 - 4);
+      ctx.quadraticCurveTo(cx - wBot * 0.95, y0 + (y1 - y0) * 0.72, cx - wTop, y0);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Warm golden inner tree illumination (glowing from inside the boughs like the video!)
+    ctx.globalCompositeOperation = 'lighter';
+    const midY = topY + h * 0.56;
+    const glowR = maxW * 1.15;
+    const ig = ctx.createRadialGradient(cx, midY, 8, cx, midY, glowR);
+    ig.addColorStop(0, currentTheme.innerGlow || 'rgba(251, 191, 36, 0.24)');
+    ig.addColorStop(0.55, 'rgba(245, 158, 11, 0.08)');
+    ig.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = ig;
+    ctx.beginPath(); ctx.ellipse(cx, midY, glowR * 0.85, h * 0.52, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
 
   function drawSantaSleigh(x, y) {
@@ -1660,15 +1751,19 @@ function drawTreeDetails(time) {
   function animate() {
     time += 0.016;
 
-    // 3-Act Choreography Progress (0 -> 1 over ~6.2s)
+    // Cinema Bloom Intro (1.4s swift bloom in Warm Forest video mode; full 3-Act code typing in Arctic Aurora mode!)
     if (introClock < 1) {
-      introClock = Math.min(1, introClock + 0.0026);
-      // Act 1: Type out code on the left (0.0 -> 0.65)
-      const chars = Math.floor(Math.min(1, introClock / 0.62) * INTRO_CODE.length);
-      codeOverlay.textContent = INTRO_CODE.slice(0, chars);
+      if (currentBg.warmForest) {
+        introClock = Math.min(1, introClock + 0.012);
+        codeOverlay.classList.add('faded');
+        codeOverlay.textContent = '';
+      } else {
+        introClock = Math.min(1, introClock + 0.0026);
+        const chars = Math.floor(Math.min(1, introClock / 0.62) * INTRO_CODE.length);
+        codeOverlay.textContent = INTRO_CODE.slice(0, chars);
+        if (introClock > 0.72) codeOverlay.classList.add('faded');
+      }
 
-      // Act 2 -> 3 transition: fade out code & show right-side greeting!
-      if (introClock > 0.72) codeOverlay.classList.add('faded');
       if (introClock > 0.86) heroGreeting.classList.add('visible');
 
       if (introClock >= 0.92 && !revealCelebrated) {
@@ -1714,6 +1809,7 @@ function drawTreeDetails(time) {
     const cosX = Math.cos(camAngleX), sinX = Math.sin(camAngleX);
 
     drawBackground(cx, cy, baseScale, cosX, sinX, fov);
+    drawTreeInnerCore(cx, cy, baseScale, cosX, sinX, fov, e);
 
     // 1. Wavy Glowing Halo Ring on Frozen Lake Floor (fast 2-pass glow, zero shadowBlur!)
     if (introClock > 0.38) {
@@ -2091,7 +2187,7 @@ function drawTreeDetails(time) {
 
   // --- UI Controls & Customizable Gift Sharing ---
   const DEFAULT_SHARE_BASE = 'https://lucaskevinsd-glitch.github.io/tree/';
-  const DRAFT_KEY = 'aurora_christmas_tree_draft_v2';
+  const DRAFT_KEY = 'aurora_christmas_tree_draft_v3';
   const DEFAULTS = {
     title: 'Merry Christmas',
     name: '圣诞快乐',
