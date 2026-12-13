@@ -4,16 +4,6 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>极光星辰 3D 圣诞树 · Merry Christmas</title>
-<meta name="description" content="制作一棵专属的 3D 圣诞树，添加名字、祝福语和头像，生成独立分享作品。" />
-<meta property="og:type" content="website" />
-<meta property="og:site_name" content="极光星辰 3D 圣诞树" />
-<meta property="og:title" content="极光星辰 3D 圣诞树 · Merry Christmas" />
-<meta property="og:description" content="一棵可以亲手定制的 3D 圣诞树，附上你的名字、头像和节日祝福。" />
-<meta property="og:url" content="https://lucaskevinsd-glitch.github.io/tree/" />
-<meta property="og:image" content="https://lucaskevinsd-glitch.github.io/tree/share-preview.svg" />
-<meta property="og:image:type" content="image/svg+xml" />
-<meta name="twitter:card" content="summary_large_image" />
-
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -220,7 +210,6 @@
     .hero-name { font-size: 20px; }
     .code-overlay { font-size: 10.5px; top: 16px; left: 14px; max-width: 60%; }
   }
-body.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 </style>
 </head>
 <body>
@@ -284,22 +273,14 @@ body.lite *{backdrop-filter:none!important;-webkit-backdrop-filter:none!importan
     <button class="q-btn active" id="btnAutoSpin">🔄 自动旋转</button>
     <button class="q-btn active" id="btnMusic">🎵 音乐盒</button>
     <button class="q-btn" id="btnReplay">✨ 重播开场</button>
-    <button class="q-btn" id="btnSave">📸 保存图片</button>
-    <div id="creatorTools" style="display:contents">
-      <button class="q-btn" id="btnShare">🔗 生成专属链接</button>
-      <button class="q-btn" id="btnHtml">📄 下载独立HTML</button>
-    </div>
+    <button class="q-btn" id="btnSave">📸 保存</button>
   </div>
 </div>
 
-<script id="giftConfig">window.__TREE_EMBED_CONFIG__=null;</script>
 <script>
 (() => {
-  // Keep the pristine source markup; exporting the live DOM would duplicate generated controls.
-  const ORIGINAL_DOCUMENT_HTML = document.documentElement.outerHTML;
   const canvas = document.getElementById('scene');
-  let ctx = canvas.getContext('2d', { alpha: false });
-  const mainCtx = ctx;
+  const ctx = canvas.getContext('2d', { alpha: false });
   const stage = document.getElementById('stage');
   const codeOverlay = document.getElementById('codeOverlay');
   const heroGreeting = document.getElementById('heroGreeting');
@@ -380,13 +361,7 @@ function drawTreeDetails(time) {
 
   let currentTheme = THEMES[0];
   let currentBg = BACKGROUNDS[0];
-  const isSmallScreen = window.matchMedia('(max-width: 600px)').matches;
-  const isWeChat = /MicroMessenger/i.test(navigator.userAgent || '');
-  // Lite mode for phones / WeChat's built-in browser: fewer particles, DPR 1,
-  // no backdrop blur. Recipient HTML opened in WeChat was visibly laggy.
-  const LITE = isSmallScreen || isWeChat;
-  if (LITE) document.body.classList.add('lite');
-  let currentQuality = QUALITIES[LITE ? 0 : 1];
+  let currentQuality = QUALITIES[1];
 
   const spriteCache = new Map();
 
@@ -568,7 +543,6 @@ function drawTreeDetails(time) {
 
   // --- State: ALL 5 features auto-ON on load! ---
   let W = 0, H = 0, DPR = 1;
-  let bgCache = null, bgFrame = 0;
   let camAngleY = 0.25, camAngleX = 0.10, camZoom = 1.0, targetZoom = 1.0;
   let velY = 0, velX = 0;
   let autoSpin = true, lightMode = 0, santaLoop = true, autoFireworks = true, time = 0;
@@ -582,10 +556,9 @@ function drawTreeDetails(time) {
   function resize() {
     const rect = stage.getBoundingClientRect();
     W = rect.width; H = rect.height;
-    DPR = Math.min(window.devicePixelRatio || 1, LITE ? 0.75 : 2);
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    bgCache = null;
   }
   window.addEventListener('resize', resize);
   resize();
@@ -616,12 +589,12 @@ function drawTreeDetails(time) {
       const u = ti / (tiers - 1); // 0 at peak, 1 at base
       const tierY = TREE_TOP + 22 + u * (TREE_H - 28);
       const tierMaxR = 10 + Math.pow(u, 0.94) * (MAX_R * 0.93);
-      const branches = Math.max(4, Math.floor((5 + u * 9) * (LITE ? 0.65 : 1)));
+      const branches = Math.max(5, Math.floor(5 + u * 9));
       const phase = ti * 1.18;
       for (let b = 0; b < branches; b++) {
         const a = phase + (b / branches) * Math.PI * 2 + rand(-0.18, 0.18);
         const bLen = tierMaxR * rand(0.84, 1.06);
-        const steps = LITE ? 2 : 4;
+        const steps = 4;
         for (let s = 0; s <= steps; s++) {
           const f = s / steps;
           const r = 4 + f * bLen;
@@ -634,7 +607,7 @@ function drawTreeDetails(time) {
           const rev = Math.max(0.03, Math.min(0.68, 0.04 + (1 - u) * 0.62 + rand(-0.02, 0.02)));
           pineFoliage.push({
             type: 'sprig', x: bx, y: by, z: bz,
-            size: (20 + (1 - f * 0.25) * 14 + u * 9) * rand(0.86, 1.16) * (LITE ? 1.45 : 1),
+            size: (20 + (1 - f * 0.25) * 14 + u * 9) * rand(0.86, 1.16),
             baseColor: currentTheme.needles[shadeIdx],
             tipColor: currentTheme.needles[tipIdx],
             frost: f > 0.55,
@@ -644,7 +617,7 @@ function drawTreeDetails(time) {
       }
     }
 
-    const N = Math.min(currentQuality.dustCount, LITE ? 700 : currentQuality.dustCount);
+    const N = currentQuality.dustCount;
     for (let i = 0; i < N; i++) {
       const u = Math.pow(Math.random(), 0.62);
       const y = TREE_TOP + u * TREE_H;
@@ -714,14 +687,13 @@ function drawTreeDetails(time) {
       });
     }
 
-    const snowCount = Math.min(currentQuality.snow, LITE ? 25 : currentQuality.snow);
-    for (let i = 0; i < snowCount; i++) {
+    for (let i = 0; i < currentQuality.snow; i++) {
       snowParticles.push({
         x: rand(-W * 0.75, W * 0.75), y: rand(-H * 0.6, H * 0.6), z: rand(-260, 320),
         vy: rand(0.45, 1.35), vx: rand(-0.3, 0.3), size: rand(1.1, 3.0), wobble: Math.random() * Math.PI * 2
       });
     }
-    for (let i = 0; i < (LITE ? 50 : 150); i++) {
+    for (let i = 0; i < 150; i++) {
       bgStars.push({ x: Math.random(), y: Math.random() * 0.64, r: rand(0.5, 1.5), phase: Math.random() * Math.PI * 2, speed: rand(0.6, 2.2) });
     }
   }
@@ -738,7 +710,7 @@ function drawTreeDetails(time) {
       ['#c084fc', '#e879f9', '#7dd3fc', '#ffffff']
     ];
     const colors = pick(palettes);
-    const count = LITE ? 20 : 66;
+    const count = 66;
     for (let i = 0; i < count; i++) {
       const a = (Math.PI * 2 * i) / count + rand(-0.07, 0.07);
       const layer = i % 2 === 0 ? rand(2.1, 4.7) : rand(0.9, 2.4);
@@ -777,8 +749,8 @@ function drawTreeDetails(time) {
         cyan: 'rgba(103, 232, 249, 0.12)'
       }
     ];
-    const step = LITE ? 30 : 10;
-    for (const band of (LITE ? bands.slice(0, 1) : bands)) {
+    const step = 10;
+    for (const band of bands) {
       for (let x = -16; x <= W + 16; x += step) {
         const wave = Math.sin(x * band.freq + time * band.speed) * band.amp
                    + Math.cos(x * band.freq * 1.8 - time * band.speed * 0.8) * (band.amp * 0.48);
@@ -923,13 +895,7 @@ function drawTreeDetails(time) {
 
   let isDragging = false;
 
-  let lastMobileFrameAt = 0;
   function animate() {
-    if (LITE) {
-      const now = performance.now();
-      if (now - lastMobileFrameAt < 40) { requestAnimationFrame(animate); return; }
-      lastMobileFrameAt = now;
-    }
     time += 0.016;
 
     // 3-Act Choreography Progress (0 -> 1 over ~6.2s)
@@ -958,7 +924,7 @@ function drawTreeDetails(time) {
     treeCenterXRatio += (targetXRatio - treeCenterXRatio) * 0.035;
 
     if (autoFireworks && time >= nextAutoFwTime) {
-      spawnFirework(); nextAutoFwTime = time + (LITE ? rand(3.5, 5.5) : rand(1.7, 3.0));
+      spawnFirework(); nextAutoFwTime = time + rand(1.7, 3.0);
     }
 
     if (autoSpin && !isDragging) camAngleY += 0.0046;
@@ -972,23 +938,7 @@ function drawTreeDetails(time) {
     const cosY = Math.cos(camAngleY), sinY = Math.sin(camAngleY);
     const cosX = Math.cos(camAngleX), sinX = Math.sin(camAngleX);
 
-    if (LITE) {
-      // Background (aurora gradients etc.) is the priciest layer in WeChat's
-      // webview: render it to an offscreen canvas and refresh every 4th frame.
-      bgFrame++;
-      if (!bgCache || bgFrame % 6 === 0) {
-        if (!bgCache) { bgCache = document.createElement('canvas'); bgCache.width = canvas.width; bgCache.height = canvas.height; }
-        ctx = bgCache.getContext('2d', { alpha: false });
-        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-        drawBackground(cx, cy, baseScale, cosX, sinX, fov);
-        ctx = mainCtx;
-      }
-      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.drawImage(bgCache, 0, 0);
-      ctx.restore();
-    } else {
-      drawBackground(cx, cy, baseScale, cosX, sinX, fov);
-    }
+    drawBackground(cx, cy, baseScale, cosX, sinX, fov);
 
     // 1. Wavy Glowing Halo Ring on Frozen Lake Floor (appears in Act 2)
     if (introClock > 0.38) {
@@ -997,7 +947,7 @@ function drawTreeDetails(time) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.strokeStyle = currentTheme.baseRing;
       ctx.shadowColor = currentTheme.ribbonGlow;
-      ctx.shadowBlur = LITE ? 0 : 10;
+      ctx.shadowBlur = 10;
       ctx.lineWidth = 1.6 * baseScale;
       ctx.globalAlpha = 0.68 * ringAlpha;
       ctx.beginPath();
@@ -1259,42 +1209,22 @@ function drawTreeDetails(time) {
       if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       if (audioCtx.state !== 'running') return;
       const now = audioCtx.currentTime;
-      const osc = audioCtx.createOscillator(), osc2 = audioCtx.createOscillator();
-      const gain = audioCtx.createGain(), gain2 = audioCtx.createGain();
-      osc.type = 'sine'; osc2.type = 'sine';
+      const osc = audioCtx.createOscillator(), osc2 = audioCtx.createOscillator(), gain = audioCtx.createGain();
+      osc.type = 'sine'; osc2.type = 'triangle';
       osc.frequency.setValueAtTime(freq, now); osc2.frequency.setValueAtTime(freq * 2, now);
       gain.gain.setValueAtTime(0.001, now);
-      gain.gain.exponentialRampToValueAtTime(0.07, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.10, now + 0.02);
       gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.9);
-      gain2.gain.setValueAtTime(0.018, now);
-      gain2.gain.exponentialRampToValueAtTime(0.0004, now + 0.5);
-      osc.connect(gain); osc2.connect(gain2); gain.connect(audioCtx.destination); gain2.connect(audioCtx.destination);
+      osc.connect(gain); osc2.connect(gain); gain.connect(audioCtx.destination);
       osc.start(now); osc2.start(now); osc.stop(now + 0.92); osc2.stop(now + 0.92);
     } catch (_) {}
   }
-  // Single timer chain only: starting twice used to stack overlapping
-  // melodies (noise), and toggling off cleared just the newest timer,
-  // so music kept playing after switching it off.
   function stepMusic() {
-    if (!musicPlaying || musicTimer !== null) return;
-    const tick = () => {
-      musicTimer = null;
-      if (!musicPlaying) return;
-      const [freq, dur] = MELODY[noteIdx % MELODY.length];
-      playBell(freq); noteIdx++;
-      musicTimer = setTimeout(tick, dur * 1000);
-    };
-    tick();
+    if (!musicPlaying) return;
+    const [freq, dur] = MELODY[noteIdx % MELODY.length];
+    playBell(freq); noteIdx++;
+    musicTimer = setTimeout(stepMusic, dur * 1000);
   }
-  function stopMusic() {
-    if (musicTimer !== null) { clearTimeout(musicTimer); musicTimer = null; }
-    if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
-  }
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) stopMusic();
-    else if (musicPlaying) { unlockAudio(); stepMusic(); }
-  });
-  window.addEventListener('pagehide', stopMusic);
   function unlockAudio() {
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1333,7 +1263,7 @@ function drawTreeDetails(time) {
   const qEl = document.getElementById('qualityPills');
   QUALITIES.forEach((q, idx) => {
     const b = document.createElement('button');
-    b.className = 'pill' + (q.id === currentQuality.id ? ' active' : ''); b.textContent = q.name;
+    b.className = 'pill' + (idx === 1 ? ' active' : ''); b.textContent = q.name;
     b.addEventListener('click', () => {
       currentQuality = q; qEl.querySelectorAll('.pill').forEach(el => el.classList.remove('active'));
       b.classList.add('active'); buildScene();
@@ -1348,8 +1278,27 @@ function drawTreeDetails(time) {
     document.getElementById('blessingDisplay').textContent = e.target.value;
   });
 
-  // Legacy query parameters remain supported for older shared links.
+  // Support URL query params for easy personalized sharing (?name=xxx&msg=xxx&theme=emerald)
   const params = new URLSearchParams(window.location.search);
+  const qName = params.get('name');
+  const qMsg = params.get('msg');
+  const qTheme = params.get('theme');
+  if (qName) {
+    document.getElementById('nameInput').value = qName;
+    document.getElementById('nameDisplay').textContent = qName;
+  }
+  if (qMsg) {
+    document.getElementById('blessingInput').value = qMsg;
+    document.getElementById('blessingDisplay').textContent = qMsg;
+  }
+  if (qTheme) {
+    const idx = THEMES.findIndex(t => t.id === qTheme);
+    if (idx >= 0) {
+      currentTheme = THEMES[idx];
+      swatchEl.querySelectorAll('.swatch').forEach((el, i) => el.classList.toggle('active', i === idx));
+      buildScene();
+    }
+  }
 
   const avatarDisplay = document.getElementById('avatarDisplay');
   const avatarRow = document.getElementById('avatarRow');
@@ -1391,7 +1340,7 @@ function drawTreeDetails(time) {
   const btnMusic = document.getElementById('btnMusic');
   btnMusic.addEventListener('click', () => {
     unlockAudio(); musicPlaying = !musicPlaying; btnMusic.classList.toggle('active', musicPlaying);
-    if (musicPlaying) stepMusic(); else stopMusic();
+    if (musicPlaying) stepMusic(); else clearTimeout(musicTimer);
   });
 
   document.getElementById('btnReplay').addEventListener('click', resetIntro);
@@ -1402,193 +1351,6 @@ function drawTreeDetails(time) {
     link.href = canvas.toDataURL('image/png');
     link.click();
   });
-
-  // --- Portable gift configuration: URL fragment + standalone HTML ---
-  const byId = id => document.getElementById(id);
-  const setActive = (selector, index) => {
-    document.querySelectorAll(selector).forEach((el, i) => el.classList.toggle('active', i === index));
-  };
-  const safeIndex = (list, id, fallback) => {
-    const i = list.findIndex(x => x.id === id);
-    return i >= 0 ? i : fallback;
-  };
-  function applyGiftConfig(c) {
-    if (!c || typeof c !== 'object') return;
-    // Shared and exported gifts are recipient views; creator-only tools stay hidden.
-    document.body.classList.add('gift-recipient');
-    if (typeof c.name === 'string') {
-      byId('nameInput').value = c.name.slice(0, 20);
-      byId('nameDisplay').textContent = c.name.slice(0, 20) || '圣诞快乐';
-    }
-    if (typeof c.message === 'string') {
-      byId('blessingInput').value = c.message.slice(0, 42);
-      byId('blessingDisplay').textContent = c.message.slice(0, 42);
-    }
-    const ti = safeIndex(THEMES, c.theme, 0);
-    currentTheme = THEMES[ti]; setActive('#themeSwatches .swatch', ti);
-    const bi = safeIndex(BACKGROUNDS, c.background, 0);
-    currentBg = BACKGROUNDS[bi]; setActive('#bgPills .pill', bi);
-    const qi = safeIndex(QUALITIES, c.quality, 1);
-    currentQuality = QUALITIES[qi]; setActive('#qualityPills .pill', qi);
-    if (Number.isInteger(c.lightMode) && c.lightMode >= 0 && c.lightMode <= 2) {
-      lightMode = c.lightMode; byId('btnLights').textContent = LIGHT_LABELS[lightMode];
-    }
-    [['santa','btnSanta',v=>santaLoop=v],['fireworks','btnFirework',v=>autoFireworks=v],
-     ['autoSpin','btnAutoSpin',v=>autoSpin=v],['music','btnMusic',v=>musicPlaying=v]].forEach(([key,id,setter]) => {
-      if (typeof c[key] === 'boolean') {
-        setter(c[key]); byId(id).classList.toggle('active', c[key]);
-      }
-    });
-    if (typeof c.avatar === 'string' && c.avatar.length < 600000) {
-      if (c.avatar.startsWith('data:image/')) {
-        byId('avatarDisplay').replaceChildren();
-        const img = document.createElement('img'); img.alt = 'avatar'; img.src = c.avatar;
-        byId('avatarDisplay').appendChild(img);
-        byId('avatarRow').querySelectorAll('.emoji-opt').forEach(el => el.classList.remove('active'));
-      } else if (c.avatar.startsWith('emoji:')) {
-        const emoji = c.avatar.slice(6);
-        byId('avatarDisplay').textContent = emoji;
-        byId('avatarRow').querySelectorAll('.emoji-opt').forEach(el => {
-          el.classList.toggle('active', el.dataset.emoji === emoji);
-        });
-      }
-    }
-    buildScene();
-    if (typeof c.music === 'boolean') {
-      if (c.music) { if (audioCtx && audioCtx.state === 'running') stepMusic(); }
-      else stopMusic();
-    }
-  }
-  function currentGiftConfig() {
-    const avatarImg = byId('avatarDisplay').querySelector('img');
-    const avatar = avatarImg ? avatarImg.src : 'emoji:' + (byId('avatarDisplay').textContent || '🎄');
-    return {
-      version: 1,
-      name: byId('nameInput').value.slice(0,20),
-      message: byId('blessingInput').value.slice(0,42),
-      avatar,
-      theme: currentTheme.id,
-      background: currentBg.id,
-      quality: currentQuality.id,
-      lightMode, santa: santaLoop, fireworks: autoFireworks,
-      autoSpin, music: musicPlaying
-    };
-  }
-  function encodeUtf8Base64(value) {
-    const bytes = new TextEncoder().encode(value);
-    let binary = '';
-    for (let i=0; i<bytes.length; i+=0x8000) binary += String.fromCharCode(...bytes.subarray(i, i+0x8000));
-    return btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-  }
-  function decodeUtf8Base64(value) {
-    const normalized = value.replace(/-/g,'+').replace(/_/g,'/');
-    const binary = atob(normalized + '='.repeat((4-normalized.length%4)%4));
-    const bytes = Uint8Array.from(binary, ch => ch.charCodeAt(0));
-    return new TextDecoder().decode(bytes);
-  }
-  async function compactAvatar(config, max = 192, quality = 0.72) {
-    if (!config.avatar.startsWith('data:image/')) return config;
-    const img = new Image();
-    img.src = config.avatar;
-    await new Promise((resolve, reject) => { img.onload=resolve; img.onerror=reject; });
-    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(img.naturalWidth*scale));
-    c.height = Math.max(1, Math.round(img.naturalHeight*scale));
-    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-    config.avatar = c.toDataURL('image/jpeg',quality);
-    return config;
-  }
-  async function makeShortUrl(longUrl) {
-    if (longUrl.length > 5000) throw new Error('链接超过 is.gd 的 5000 字符限制');
-    const endpoint = 'https://is.gd/create.php?format=json&url=' + encodeURIComponent(longUrl);
-    let response;
-    try { response = await fetch(endpoint); }
-    catch (_) { response = await fetch('https://proxy.cors.dev/' + endpoint); }
-    if (!response.ok) throw new Error('短链接服务返回 HTTP ' + response.status);
-    const data = await response.json();
-    if (data.errorcode || !data.shorturl) throw new Error(data.errormessage || '短链接服务暂时不可用');
-    return data.shorturl;
-  }
-  async function createShareLink() {
-    if (location.protocol === 'file:') {
-      alert('当前打开的是独立HTML文件，无法生成网页分享链接。请直接把这个HTML文件发送给对方。');
-      return;
-    }
-    const config = await compactAvatar(currentGiftConfig(), 128, 0.58);
-    const encoded = encodeUtf8Base64(JSON.stringify(config));
-    const url = location.origin + location.pathname + '#gift=' + encoded;
-    if (url.length > 18000) {
-      alert('专属链接仍然过长。请改用“下载独立HTML”，或换一张更小的头像。');
-      return;
-    }
-    const consent = confirm('为了生成短链接，需要把这份定制内容（包括头像图片、名字和祝福语）提交给第三方 is.gd 保存。短链接通常无法删除。只有在你同意后才继续。\n\n继续生成短链接吗？');
-    if (!consent) {
-      try { await navigator.clipboard.writeText(url); alert('已复制原始专属链接。'); }
-      catch (_) { window.prompt('复制原始专属链接：', url); }
-      return;
-    }
-    let shareUrl;
-    try { shareUrl = await makeShortUrl(url); }
-    catch (err) {
-      alert('短链接生成失败：' + err.message + '\n将改为复制原始长链接。');
-      shareUrl = url;
-    }
-    try {
-      await navigator.clipboard.writeText(shareUrl);
-      alert('专属分享链接已复制：' + shareUrl);
-    } catch (_) {
-      window.prompt('复制专属分享链接：', shareUrl);
-    }
-  }
-  async function downloadStandaloneHtml() {
-    const config = await compactAvatar(currentGiftConfig());
-    const encodedConfig = encodeUtf8Base64(JSON.stringify(config));
-    const configScript = "<script id=\"giftConfig\">(()=>{const b='" + encodedConfig + "'.replace(/-/g,'+').replace(/_/g,'/');const raw=atob(b+'='.repeat((4-b.length%4)%4));const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0));window.__TREE_EMBED_CONFIG__=JSON.parse(new TextDecoder().decode(bytes));})();<\/script>";
-    const marker = /<script id="giftConfig">[\s\S]*?<\/script>/;
-    if (!marker.test(ORIGINAL_DOCUMENT_HTML)) {
-      alert('当前页面无法生成独立文件，请刷新页面后重试。');
-      return;
-    }
-    const standalone = ORIGINAL_DOCUMENT_HTML
-      .replace(marker, configScript)
-      .replace('</head>', '<style>#creatorTools{display:none!important}</style></head>');
-    const blob = new Blob([standalone], {type:'text/html;charset=utf-8'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href=url; a.download='我的专属圣诞树.html'; a.click();
-    setTimeout(()=>URL.revokeObjectURL(url),1500);
-  }
-  byId('btnShare').addEventListener('click', () => {
-    createShareLink().catch(err => {
-      console.error('Share link generation failed:', err);
-      alert('生成专属链接失败。请尝试换一张图片头像，或使用独立HTML文件。');
-    });
-  });
-  byId('btnHtml').addEventListener('click', () => {
-    downloadStandaloneHtml().catch(err => {
-      console.error('Standalone HTML export failed:', err);
-      alert('独立HTML生成失败，请刷新页面后重试。');
-    });
-  });
-
-  // Restore in priority order: embedded HTML > share fragment > legacy query parameters.
-  try {
-    let incoming = window.__TREE_EMBED_CONFIG__ || null;
-    const match = location.hash.match(/(?:^#|&)gift=([^&]+)/);
-    if (!incoming && match) incoming = JSON.parse(decodeUtf8Base64(match[1]));
-    if (incoming) applyGiftConfig(incoming);
-    else {
-      const legacy = {};
-      if (params.has('name')) legacy.name = params.get('name');
-      if (params.has('msg')) legacy.message = params.get('msg');
-      if (params.has('theme')) legacy.theme = params.get('theme');
-      if (Object.keys(legacy).length) applyGiftConfig(legacy);
-    }
-  } catch (err) {
-    console.warn('Gift configuration could not be restored:', err);
-    alert('分享配置读取失败，已显示默认圣诞树。');
-  }
 })();
 </script>
 </body>
