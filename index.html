@@ -411,16 +411,32 @@
     white-space: nowrap; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85); transition: opacity 0.8s ease;
   }
 
+  .quick-bar::-webkit-scrollbar { display: none; }
+
   @media (max-width: 600px) {
     .hero-greeting {
-      top: 15%;
+      top: 12.5%;
       left: 50%;
-      width: 90%;
+      width: 92%;
     }
-    .hero-title { font-size: 32px; margin-bottom: 10px; }
-    .avatar-ring { width: 42px; height: 42px; }
+    .hero-title { font-size: 34px; margin-bottom: 8px; }
+    .hero-profile { gap: 10px; margin-bottom: 8px; }
+    .avatar-ring { width: 44px; height: 44px; }
     .hero-name { font-size: 20px; }
-    .code-overlay { font-size: 10.5px; top: 16px; left: 14px; max-width: 60%; }
+    .hero-blessing { font-size: 13px; }
+    .code-overlay { font-size: 10.5px; top: 14px; left: 12px; max-width: 64%; }
+    .panel-toggle { top: 12px; right: 12px; padding: 6px 12px; font-size: 12px; }
+    .exit-preview-btn { top: 12px; right: 12px; padding: 6px 12px; font-size: 12px; }
+    .drawer { top: 50px; right: 12px; width: calc(100% - 24px); max-height: 72vh; }
+    .quick-bar {
+      bottom: max(12px, env(safe-area-inset-bottom));
+      padding: 6px 8px; gap: 5px; max-width: calc(100% - 14px);
+      scrollbar-width: none;
+    }
+    .q-btn { padding: 5px 10px; font-size: 11px; }
+    .hint { bottom: 54px; font-size: 10.5px; max-width: 92%; overflow: hidden; text-overflow: ellipsis; }
+    .blessing-serif { font-size: 26px; line-height: 1.35; }
+    .polaroid-card { width: min(320px, 86vw); }
   }
 </style>
 </head>
@@ -1892,9 +1908,13 @@ function drawTreeDetails(time) {
     camAngleY += velY; camAngleX = Math.max(-0.22, Math.min(0.45, camAngleX + velX));
     velY *= 0.92; velX *= 0.88; camZoom += (targetZoom - camZoom) * 0.1;
 
-    const baseScale = (Math.min(W, H) / 520) * camZoom * (1 - 0.14 * e);
+    const isPortrait = H > W * 1.15;
+    const fitScale = isPortrait ? Math.min(W / 355, H / 640) : (Math.min(W, H) / 520);
+    const baseScale = fitScale * camZoom * (1 - (isPortrait ? 0.10 : 0.14) * e);
+    const gxScale = isPortrait ? 0.64 : 1.0;
+    const gyScale = isPortrait ? 1.30 : 1.0;
     const cx = W * treeCenterXRatio;
-    const cy = (W <= 600 && introClock > 0.72 && !galaxyMode) ? H * 0.56 : H * 0.50;
+    const cy = isPortrait ? (H * (0.59 - 0.10 * e)) : H * 0.50;
     const fov = 700;
     const cosY = Math.cos(camAngleY), sinY = Math.sin(camAngleY);
     const cosX = Math.cos(camAngleX), sinX = Math.sin(camAngleX);
@@ -1956,9 +1976,9 @@ function drawTreeDetails(time) {
       const d = dustParticles[i];
       if (introClock < d.revealAt) continue;
       const pop = Math.min(1, (introClock - d.revealAt) / 0.08);
-      const px = e > 0 ? d.x + (d.gx - d.x) * e : d.x;
-      const py = e > 0 ? d.y + (d.gy - d.y) * e : d.y;
-      const pz = e > 0 ? d.z + (d.gz - d.z) * e : d.z;
+      const px = e > 0 ? d.x + (d.gx * gxScale - d.x) * e : d.x;
+      const py = e > 0 ? d.y + (d.gy * gyScale - d.y) * e : d.y;
+      const pz = e > 0 ? d.z + (d.gz * gxScale - d.z) * e : d.z;
       const p = project(px, py, pz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
       if (!p) continue;
 
@@ -1991,9 +2011,9 @@ function drawTreeDetails(time) {
         ctx.beginPath();
         for (let i = 0; i <= maxRibbonIdx; i++) {
           const rp = pts[i];
-          const rx = e > 0 ? rp.x + (rp.gx - rp.x) * e : rp.x;
-          const ry = e > 0 ? rp.y + (rp.gy - rp.y) * e : rp.y;
-          const rz = e > 0 ? rp.z + (rp.gz - rp.z) * e : rp.z;
+          const rx = e > 0 ? rp.x + (rp.gx * gxScale - rp.x) * e : rp.x;
+          const ry = e > 0 ? rp.y + (rp.gy * gyScale - rp.y) * e : rp.y;
+          const rz = e > 0 ? rp.z + (rp.gz * gxScale - rp.z) * e : rp.z;
           const p = project(rx, ry, rz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
           if (!p) continue;
           const splitJump = e > 0.18 && i === halfIdx;
@@ -2018,14 +2038,14 @@ function drawTreeDetails(time) {
       drawSatinBand(ribbonPoints, 'rgba(245, 158, 11, 0.7)', '#d9a441', '#fef9c3', bandW);
       drawSatinBand(ribbonPoints2, 'rgba(185, 28, 28, 0.75)', '#b91c1c', '#fca5a5', bandW * 0.88);
 
-      // Subtle outer ethereal mist ring in Galaxy Mode (like screenshot #2's faint white sweeping arc!)
+      // Subtle outer ethereal mist ring in Galaxy Mode (adapts to portrait mobile!)
       if (e > 0.15) {
         ctx.save();
         ctx.strokeStyle = 'rgba(226, 240, 255, 0.18)';
         ctx.lineWidth = 1.6 * baseScale;
         ctx.globalAlpha = e * 0.75;
         ctx.beginPath();
-        ctx.ellipse(cx, cy + 4, 345 * baseScale, 175 * baseScale, -0.14, 0, Math.PI * 2);
+        ctx.ellipse(cx, cy + 4, 345 * gxScale * baseScale, 175 * gyScale * baseScale, -0.14, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
@@ -2038,9 +2058,9 @@ function drawTreeDetails(time) {
     for (const o of ornaments) {
       if (introClock < o.revealAt) continue;
       const pop = Math.min(1, (introClock - o.revealAt) / 0.08);
-      const ox = e > 0 ? o.x + (o.gx - o.x) * e : o.x;
-      const oy = e > 0 ? o.y + (o.gy - o.y) * e : o.y;
-      const oz = e > 0 ? o.z + (o.gz - o.z) * e : o.z;
+      const ox = e > 0 ? o.x + (o.gx * gxScale - o.x) * e : o.x;
+      const oy = e > 0 ? o.y + (o.gy * gyScale - o.y) * e : o.y;
+      const oz = e > 0 ? o.z + (o.gz * gxScale - o.z) * e : o.z;
       const p = project(ox, oy, oz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
       if (p) sortedProps.push({ type: 'orn', it: o, p, pop });
     }
@@ -2048,9 +2068,9 @@ function drawTreeDetails(time) {
       if (introClock < g.revealAt) continue;
       if (g.bounce > 0.1) g.bounce *= 0.86; else if (g.bounce) g.bounce = 0;
       const pop = Math.min(1, (introClock - g.revealAt) / 0.10);
-      const gx = e > 0 ? g.x + (g.gx - g.x) * e : g.x;
-      const gy = e > 0 ? g.y + (g.gy - g.y) * e : g.y;
-      const gz = e > 0 ? g.z + (g.gz - g.z) * e : g.z;
+      const gx = e > 0 ? g.x + (g.gx * gxScale - g.x) * e : g.x;
+      const gy = e > 0 ? g.y + (g.gy * gyScale - g.y) * e : g.y;
+      const gz = e > 0 ? g.z + (g.gz * gxScale - g.z) * e : g.z;
       const p = project(gx, gy, gz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
       if (p) sortedProps.push({ type: 'gift', it: g, p, pop });
     }
@@ -2058,19 +2078,19 @@ function drawTreeDetails(time) {
     if (e > 0.08) {
       for (const fw of floatingWords) {
         const a = fw.angle + time * 0.11;
-        const wx = Math.cos(a) * fw.r, wz = Math.sin(a) * fw.r;
-        const p = project(wx, fw.y + Math.sin(time + fw.angle) * 6, wz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
+        const wx = Math.cos(a) * fw.r * gxScale, wz = Math.sin(a) * fw.r * gxScale;
+        const p = project(wx, fw.y * gyScale + Math.sin(time + fw.angle) * 6, wz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
         if (p) sortedProps.push({ type: 'word', it: fw, p, pop: e });
       }
     }
-    // Refined Floating 3D Polaroid Memory Cards (clean landscape framing like screenshot #2!)
+    // Refined Floating 3D Polaroid Memory Cards (portrait-safe radius so zero cards clip off phone edges!)
     if (introClock > 0.74 && memoryCards.length > 0) {
       const memPop = Math.min(1, (introClock - 0.74) / 0.18);
       for (let i = 0; i < memoryCards.length; i++) {
         const mc = memoryCards[i];
         const a = mc.angle + time * (0.14 + 0.08 * e);
-        const rad = mc.treeR + (mc.galaxyR - mc.treeR) * e;
-        const cyPos = (mc.treeY + (mc.galaxyY - mc.treeY) * e) + Math.sin(time * 1.4 + mc.bobPhase) * (6 + 5 * e);
+        const rad = (mc.treeR + (mc.galaxyR - mc.treeR) * e) * (isPortrait ? (0.76 - 0.08 * e) : 1.0);
+        const cyPos = (mc.treeY + (mc.galaxyY * gyScale - mc.treeY) * e) + Math.sin(time * 1.4 + mc.bobPhase) * (6 + 5 * e);
         const mx = Math.cos(a) * rad, mz = Math.sin(a) * rad;
         const p = project(mx, cyPos, mz, cosY, sinY, cosX, sinX, fov, baseScale, cx, cy);
         if (p) sortedProps.push({ type: 'card', it: mc, idx: i, p, pop: memPop });
